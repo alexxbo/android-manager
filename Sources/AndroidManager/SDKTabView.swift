@@ -21,7 +21,6 @@ struct SDKTabView: View {
                 }
             }
             filters
-            if columnCount == 1 { columnHeader(compact: false, scrollerInset: 15) }
             packageList
             footer
         }
@@ -37,11 +36,9 @@ struct SDKTabView: View {
         }
     }
 
-    @State private var columnCount = 1
-
-    /// Aligned to the row columns of PackageRow: group inset 8 + row inset 4 + checkbox 20 + spacing 8 on the left.
-    /// A header outside the scroll view also has to clear the scroller (about 15 pt) that narrows the rows.
-    private func columnHeader(compact: Bool, scrollerInset: CGFloat = 0) -> some View {
+    /// Aligned to the row columns of PackageRow: group inset 8 + row inset 4 + checkbox frame 40 + spacing 8 puts the
+    /// title at 60 pt. The header lives inside the scroll content, so it shares the rows' width whatever the scroller style.
+    private func columnHeader(compact: Bool) -> some View {
         HStack(spacing: 8) {
             Text("Name").frame(maxWidth: .infinity, alignment: .leading)
             Text("Version").frame(width: compact ? 64 : 96, alignment: .trailing)
@@ -49,7 +46,7 @@ struct SDKTabView: View {
             Text("Size").frame(width: compact ? 64 : 72, alignment: .trailing)
         }
         .font(M3Type.labelMedium).foregroundStyle(M3.onSurfaceVariant)
-        .padding(.leading, 40).padding(.trailing, 16 + scrollerInset)
+        .padding(.leading, 60).padding(.trailing, 16).padding(.vertical, 4)
     }
 
     private var packageList: some View {
@@ -61,13 +58,17 @@ struct SDKTabView: View {
                     .padding(.bottom, 8)
             }
             .scrollIndicators(.automatic)
-            .onChange(of: columns, initial: true) { _, c in columnCount = c }
         }
     }
 
     @ViewBuilder private func columnsLayout(_ groups: [CatalogGroup], columns: Int) -> some View {
         if columns == 1 {
-            LazyVStack(spacing: 12) { ForEach(groups) { GroupSection(group: $0, tab: tab, compact: false) } }
+            // Pinned, and opaque like the pane behind it, so rows scroll under the header.
+            LazyVStack(spacing: 12, pinnedViews: [.sectionHeaders]) {
+                Section(header: columnHeader(compact: false).frame(maxWidth: .infinity).background(M3.surfaceContainerLow)) {
+                    ForEach(groups) { GroupSection(group: $0, tab: tab, compact: false) }
+                }
+            }
         } else {
             // Alternate groups between the columns, so each keeps the list's order and the heights stay close.
             HStack(alignment: .top, spacing: 12) {
