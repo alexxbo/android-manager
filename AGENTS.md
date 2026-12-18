@@ -15,6 +15,10 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   `JourneyTests` run the real CLI and emulator and only when `AM_SCRATCH_ROOT` points at a scratch folder
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
+- `docs/images` — the README's icon and screenshots. They are taken with the app's `AM_SNAPSHOT_DIR` hook (`AM_SHOTS`
+  picks the steps, `AM_APPEARANCE` the theme) under a scratch `HOME` reached through a neutral path such as a
+  `/Users/Shared/demo` link, because the app shows the SDK and AVD paths. They are saved as 256-colour PNGs with
+  rounded corners to keep the repository small.
 - `scripts/build-app.sh` — builds `SDK Manager for Android.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
   (default `0.0.0-dev`). `scripts/make-dmg.sh` packs it into `dist/` as an ULFO DMG with a `.sha256`.
 - `.github/workflows` — `ci.yml` (build, tests, DMG artifact) and `release.yml` (a `v*` tag publishes a GitHub release,
