@@ -12,5 +12,8 @@ scripts/build-app.sh                 # builds "Android Manager.app" (ad-hoc sign
 swift test --skip JourneyTests       # unit tests
 ```
 
+The app icon is built from the SVG layers in `icon/AppIcon.icon` and needs `actool` from Xcode 26 or later;
+without it the app gets the generic icon.
+
 Journey tests use the real CLI and an emulator in a scratch folder: set `AM_SCRATCH_ROOT` to a folder
 containing `home/` and `sdk/`. See `AGENTS.md` for details and the device creation recipe.

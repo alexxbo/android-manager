@@ -14,6 +14,13 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
 - `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
+- `icon/AppIcon.icon` — the app icon, an Icon Composer document in the style of Android adaptive icons: SVG layers on
+  the 108-unit adaptive icon grid, a background (gradient fill and `grid.svg`) and a foreground symbol (`device.svg`,
+  `arrow.svg`) inside the 66-unit safe zone. On macOS the whole 108-unit layer shows inside the squircle.
+  `build-app.sh` compiles it with `actool` from Xcode 26 or later into `Assets.car` and `AppIcon.icns`; without that
+  `actool` the app builds with the generic icon. Preview a change without building:
+  `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" "$PWD/icon/AppIcon.icon" --export-image --output-file out.png --platform macOS --rendition Default --width 1024 --height 1024 --scale 1`
+  (renditions: `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight`, `TintedDark`).
 
 Build and test: `swift build`, `swift test --skip JourneyTests`.
 
@@ -57,6 +64,8 @@ To try the recipe without touching real devices, also `export HOME=<scratch>` an
 - The Android CLI that `android` resolves to depends on `$HOME`: an existing `~/.android/bin` copy can be older (1.0)
   than the Homebrew one (1.1). The app shows the engine version. List and install output format is the same.
 - The CLI listing has no download sizes; confirm sheets say "size unknown" for installs.
+- `actool` can resolve a relative `.icon` path against a folder other than the current one and fail with "no such file":
+  pass absolute paths.
 
 ## Style
 
