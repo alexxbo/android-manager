@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-alpha.1] - 2026-12-18
+
 ### Added
 
 - First public release: SDK Platforms and SDK Tools, update channels, devices (start, cold boot, stop, delete,
