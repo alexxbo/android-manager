@@ -16,4 +16,3 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The app is now called SDK Manager for Android, with bundle id `io.github.alexxbo.sdk-manager-for-android`.
-  Window settings are copied once from the old id.
