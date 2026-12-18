@@ -17,8 +17,8 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 - `icon/AppIcon.icon` — the app icon, an Icon Composer document in the style of Android adaptive icons: SVG layers on
   the 108-unit adaptive icon grid, a background (gradient fill and `grid.svg`) and a foreground symbol (`device.svg`,
   `arrow.svg`) inside the 66-unit safe zone. On macOS the whole 108-unit layer shows inside the squircle.
-  `build-app.sh` compiles it with `actool` from Xcode 26 or later into `Assets.car` and `AppIcon.icns`; without that
-  `actool` the app builds with the generic icon. Preview a change without building:
+  `build-app.sh` compiles it with `actool` from Xcode 26 or later into `Assets.car` and `AppIcon.icns`; with an
+  older Xcode the app builds with the generic icon. Preview a change without building:
   `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" "$PWD/icon/AppIcon.icon" --export-image --output-file out.png --platform macOS --rendition Default --width 1024 --height 1024 --scale 1`
   (renditions: `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight`, `TintedDark`).
 

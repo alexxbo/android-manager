@@ -8,8 +8,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/AndroidManager "$APP/Contents/MacOS/AndroidManager"
 # The icon is compiled from the layered SVG source in icon/AppIcon.icon. Only actool from Xcode 26 or later reads
-# .icon, so without it the build goes on with the generic app icon instead of failing. actool can resolve a relative
-# path against a folder other than the current one, so every path it gets is absolute.
+# .icon, so with an older Xcode the build goes on with the generic app icon instead of failing. actool can resolve a
+# relative path against a folder other than the current one, so every path it gets is absolute.
 ICON_KEYS=""
 if out=$(xcrun actool "$PWD/icon/AppIcon.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon AppIcon \
     --platform macosx --target-device mac --minimum-deployment-target 14.0 \
