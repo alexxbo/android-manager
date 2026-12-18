@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test --skip JourneyTests
+      - name: Build app
+        run: VERSION=0.0.0-dev BUILD=${{ github.run_number }} scripts/build-app.sh
+      - name: Build DMG
+        run: VERSION=0.0.0-dev scripts/make-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist/*
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: macos-14
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg
+          path: dist
+      - name: Install from DMG with the download quarantine attribute
+        run: |
+          set -euo pipefail
+          cd dist
+          shasum -a 256 -c ./*.sha256
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" ./*.dmg
+          ditto "$RUNNER_TEMP/mnt/SDK Manager.app" "$RUNNER_TEMP/SDK Manager.app"
+          hdiutil detach "$RUNNER_TEMP/mnt"
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$RUNNER_TEMP/SDK Manager.app"
+          codesign --verify --deep --strict -vv "$RUNNER_TEMP/SDK Manager.app"
+          lipo -archs "$RUNNER_TEMP/SDK Manager.app/Contents/MacOS/AndroidManager"
+      - name: Launch
+        run: |
+          set -euo pipefail
+          AM_ANDROID_BINARY=/nonexistent HOME="$RUNNER_TEMP/home" \
+            "$RUNNER_TEMP/SDK Manager.app/Contents/MacOS/AndroidManager" &
+          pid=$!
+          sleep 8
+          kill -0 "$pid" || { echo "app exited early" >&2; exit 1; }
+          kill "$pid"

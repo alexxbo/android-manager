@@ -1,12 +1,17 @@
 #!/bin/zsh
-# Builds "Android Manager.app" next to the package. No Developer ID signing: the linker's ad-hoc signature is kept.
+# Builds "SDK Manager.app" next to the package: universal (arm64 + x86_64), the whole bundle ad-hoc signed.
+# VERSION is the marketing version (CFBundleShortVersionString), BUILD the build number (CFBundleVersion).
+# No Developer ID signing: without notarization the first launch goes through Privacy & Security > Open Anyway.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift build -c release
-APP="Android Manager.app"
+VERSION="${VERSION:-0.0.0-dev}"
+BUILD="${BUILD:-0.0.0-dev}"
+swift build -c release --arch arm64 --arch x86_64
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+APP="SDK Manager.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/AndroidManager "$APP/Contents/MacOS/AndroidManager"
+cp "$BIN/AndroidManager" "$APP/Contents/MacOS/AndroidManager"
 # The icon is compiled from the layered SVG source in icon/AppIcon.icon. Only actool from Xcode 26 or later reads
 # .icon, so with an older Xcode the build goes on with the generic app icon instead of failing. actool can resolve a
 # relative path against a folder other than the current one, so every path it gets is absolute.
@@ -24,17 +29,20 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>app.android-manager</string>
-  <key>CFBundleName</key><string>Android Manager</string>
-  <key>CFBundleDisplayName</key><string>Android Manager</string>
+  <key>CFBundleIdentifier</key><string>io.github.alexxbo.sdk-manager-for-android</string>
+  <key>CFBundleName</key><string>SDK Manager</string>
+  <key>CFBundleDisplayName</key><string>SDK Manager for Android</string>
   <key>CFBundleExecutable</key><string>AndroidManager</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSRequiresAquaSystemAppearance</key><false/>
   $ICON_KEYS
 </dict></plist>
 PLIST
-echo "Built $APP"
+# Signed last, after Info.plist and the icon are in: the linker only signs the bare binary, which leaves the bundle unsigned.
+codesign --force --deep --sign - --timestamp=none "$APP"
+codesign --verify --deep --strict "$APP"
+echo "Built $APP $VERSION ($BUILD)"

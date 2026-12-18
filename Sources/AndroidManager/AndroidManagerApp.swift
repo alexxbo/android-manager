@@ -1,7 +1,11 @@
 import AppKit
+import AndroidManagerCore
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ n: Notification) {
+        DefaultsMigration.runOnLaunch()
+    }
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -16,7 +20,7 @@ struct AndroidManagerApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
-        WindowGroup("Android Manager") {
+        WindowGroup("SDK Manager for Android") {
             ContentView()
                 .environmentObject(model)
                 .preferredColorScheme(.dark)

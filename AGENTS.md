@@ -1,6 +1,6 @@
-# Android Manager — notes for coding agents
+# SDK Manager for Android — notes for coding agents
 
-Android Manager is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
+SDK Manager for Android is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
 that replaces the Android SDK Manager and the core of the Device Manager
 without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 `--no-metrics --sdk=<path>`. It has no downloader of its own and does not use `sdkmanager`.
@@ -13,7 +13,10 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   `JourneyTests` run the real CLI and emulator and only when `AM_SCRATCH_ROOT` points at a scratch folder
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
-- `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
+- `scripts/build-app.sh` — builds `SDK Manager.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
+  (default `0.0.0-dev`). `scripts/make-dmg.sh` packs it into `dist/` as an ULFO DMG with a `.sha256`.
+- `.github/workflows` — `ci.yml` (build, tests, DMG artifact) and `release.yml` (a `v*` tag publishes a GitHub release,
+  a pre-release when the tag has `-`; notes come from `CHANGELOG.md`). The tag is the only source of the version.
 - `icon/AppIcon.icon` — the app icon, an Icon Composer document drawn after the sample icon on Android's adaptive icon
   page: SVG layers for a blue gradient background (`background.svg`, hidden in the dark and tinted styles so the
   system background shows) and a foreground of the eight-point badge (`badge.svg`, `badge-shadow.svg`) and the
