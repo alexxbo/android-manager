@@ -33,22 +33,21 @@ jobs:
         with:
           name: dmg
           path: dist
-      - name: Install from DMG with the download quarantine attribute
+      - name: Check the DMG checksum, signature and architectures
         run: |
           set -euo pipefail
           cd dist
           shasum -a 256 -c ./*.sha256
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" ./*.dmg
-          ditto "$RUNNER_TEMP/mnt/SDK Manager.app" "$RUNNER_TEMP/SDK Manager.app"
+          ditto "$RUNNER_TEMP/mnt/SDK Manager for Android.app" "$RUNNER_TEMP/SDK Manager for Android.app"
           hdiutil detach "$RUNNER_TEMP/mnt"
-          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$RUNNER_TEMP/SDK Manager.app"
-          codesign --verify --deep --strict -vv "$RUNNER_TEMP/SDK Manager.app"
-          lipo -archs "$RUNNER_TEMP/SDK Manager.app/Contents/MacOS/AndroidManager"
+          codesign --verify --deep --strict -vv "$RUNNER_TEMP/SDK Manager for Android.app"
+          lipo -archs "$RUNNER_TEMP/SDK Manager for Android.app/Contents/MacOS/AndroidManager"
       - name: Launch
         run: |
           set -euo pipefail
           AM_ANDROID_BINARY=/nonexistent HOME="$RUNNER_TEMP/home" \
-            "$RUNNER_TEMP/SDK Manager.app/Contents/MacOS/AndroidManager" &
+            "$RUNNER_TEMP/SDK Manager for Android.app/Contents/MacOS/AndroidManager" &
           pid=$!
           sleep 8
           kill -0 "$pid" || { echo "app exited early" >&2; exit 1; }

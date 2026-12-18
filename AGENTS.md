@@ -13,7 +13,7 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   `JourneyTests` run the real CLI and emulator and only when `AM_SCRATCH_ROOT` points at a scratch folder
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
-- `scripts/build-app.sh` — builds `SDK Manager.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
+- `scripts/build-app.sh` — builds `SDK Manager for Android.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
   (default `0.0.0-dev`). `scripts/make-dmg.sh` packs it into `dist/` as an ULFO DMG with a `.sha256`.
 - `.github/workflows` — `ci.yml` (build, tests, DMG artifact) and `release.yml` (a `v*` tag publishes a GitHub release,
   a pre-release when the tag has `-`; notes come from `CHANGELOG.md`). The tag is the only source of the version.

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds "SDK Manager.app" next to the package: universal (arm64 + x86_64), the whole bundle ad-hoc signed.
+# Builds "SDK Manager for Android.app" next to the package: universal (arm64 + x86_64), the whole bundle ad-hoc signed.
 # VERSION is the marketing version (CFBundleShortVersionString), BUILD the build number (CFBundleVersion).
 # No Developer ID signing: without notarization the first launch goes through Privacy & Security > Open Anyway.
 set -euo pipefail
@@ -8,7 +8,7 @@ VERSION="${VERSION:-0.0.0-dev}"
 BUILD="${BUILD:-0.0.0-dev}"
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
-APP="SDK Manager.app"
+APP="SDK Manager for Android.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/AndroidManager" "$APP/Contents/MacOS/AndroidManager"
@@ -24,6 +24,8 @@ if out=$(xcrun actool "$PWD/icon/AppIcon.icon" --compile "$PWD/$APP/Contents/Res
 else
   print -r -- "$out" >&2
   echo "No app icon: compiling icon/AppIcon.icon needs actool from Xcode 26 or later" >&2
+  # A CI or release build must not ship the generic icon while every check stays green.
+  [[ -z "${CI:-}" ]] || exit 1
 fi
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

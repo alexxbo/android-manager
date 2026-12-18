@@ -10,7 +10,7 @@ icon). The app drives Google's Android CLI: `brew install --cask android-cli`.
 
 ```sh
 swift build                  # debug build
-scripts/build-app.sh         # universal, ad-hoc signed "SDK Manager.app"
+scripts/build-app.sh         # universal, ad-hoc signed "SDK Manager for Android.app"
 VERSION=0.0.0-dev scripts/make-dmg.sh   # dist/*.dmg and its .sha256
 ```
 

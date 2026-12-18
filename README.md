@@ -29,7 +29,7 @@ Each release has a `.sha256` file to check the download: `shasum -a 256 -c SDK-M
 ## Build from source
 
 ```sh
-scripts/build-app.sh                 # builds "SDK Manager.app", universal and ad-hoc signed
+scripts/build-app.sh                 # builds "SDK Manager for Android.app", universal and ad-hoc signed
 scripts/make-dmg.sh                  # dist/*.dmg and its .sha256
 swift test --skip JourneyTests       # unit tests
 ```
