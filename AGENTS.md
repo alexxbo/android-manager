@@ -15,8 +15,10 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
 - `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
 - `icon/AppIcon.icon` — the app icon, an Icon Composer document drawn after the sample icon on Android's adaptive icon
-  page: a blue gradient background (the fill in `icon.json`) and a foreground of SVG layers, the eight-point badge
-  (`badge.svg`, `badge-shadow.svg`) and the Android robot head (`android.svg`). The SVGs use Android's 108 dp layer
+  page: SVG layers for a blue gradient background (`background.svg`, hidden in the dark and tinted styles so the
+  system background shows) and a foreground of the eight-point badge (`badge.svg`, `badge-shadow.svg`) and the
+  Android robot head (`android.svg`). `icon.json`'s own gradient fill ignores `orientation` and always runs top to
+  bottom, so the diagonal gradient is an SVG layer. The SVGs use Android's 108 dp layer
   coordinates; their viewBox is the inner 72 dp that an Android launcher shows inside its mask, which macOS fills with
   its squircle, and the foreground stays inside the 66 dp safe zone. The robot head needs the CC BY 3.0 attribution in
   `README.md`. `build-app.sh` compiles the icon with `actool` from Xcode 26 or later into `Assets.car` and
