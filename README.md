@@ -97,6 +97,17 @@ The app icon is built from the SVG layers in `icon/AppIcon.icon` with `actool` f
 with an older Xcode the app gets the generic icon. See [CONTRIBUTING.md](CONTRIBUTING.md) for the test rules,
 including the journey tests that use a real emulator in a scratch folder.
 
+## Restoring IntelliJ IDEA
+
+IntelliJ IDEA was uninstalled from the development Mac, but its settings, keymaps and plugins, including the Android
+plugin, were kept in `~/Library/Application Support/JetBrains`. To bring the IDE back with those settings:
+
+```sh
+brew install --cask intellij-idea
+```
+
+A newer major version offers to import the kept settings on its first start.
+
 ## License
 
 [MIT](LICENSE). The files in `Tests/AndroidManagerCoreTests/Fixtures/real-sdk` are Google's SDK package files, kept as
