@@ -1,42 +1,27 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "srgb:0.33725,0.89412,0.58824,1.00000",
-      "srgb:0.15686,0.72941,0.43529,1.00000"
-    ]
+      "srgb:0.53725,0.69804,1.00000,1.00000",
+      "srgb:0.29804,0.54118,1.00000,1.00000"
+    ],
+    "orientation" : {
+      "start" : { "x" : 0, "y" : 0 },
+      "stop" : { "x" : 1, "y" : 1 }
+    }
   },
   "groups" : [
     {
       "layers" : [
-        {
-          "image-name" : "arrow.svg",
-          "name" : "arrow",
-          "fill-specializations" : [
-            { "appearance" : "dark", "value" : { "solid" : "srgb:0.02745,0.18824,0.25882,1.00000" } },
-            { "appearance" : "tinted", "value" : { "solid" : "srgb:1.00000,1.00000,1.00000,1.00000" } }
-          ]
-        }
+        { "image-name" : "android.svg", "name" : "android" }
       ],
-      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "specular" : false,
       "translucency" : { "enabled" : false, "value" : 0.5 }
     },
     {
       "layers" : [
-        {
-          "image-name" : "device.svg",
-          "name" : "device",
-          "fill-specializations" : [
-            { "appearance" : "dark", "value" : { "solid" : "srgb:0.23922,0.86275,0.51765,1.00000" } },
-            { "appearance" : "tinted", "value" : { "solid" : "srgb:0.30000,0.30000,0.30000,1.00000" } }
-          ]
-        }
-      ],
-      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
-      "translucency" : { "enabled" : false, "value" : 0.5 }
-    },
-    {
-      "layers" : [
-        { "image-name" : "grid.svg", "name" : "grid" }
+        { "image-name" : "badge.svg", "name" : "badge" },
+        { "image-name" : "badge-shadow.svg", "name" : "badge-shadow" }
       ],
       "shadow" : { "kind" : "none", "opacity" : 0.5 },
       "specular" : false,

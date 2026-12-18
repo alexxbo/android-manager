@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 108 108">
-  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="0.6">
-    <path d="M9 0V108M18 0V108M27 0V108M36 0V108M45 0V108M54 0V108M63 0V108M72 0V108M81 0V108M90 0V108M99 0V108"/>
-    <path d="M0 9H108M0 18H108M0 27H108M0 36H108M0 45H108M0 54H108M0 63H108M0 72H108M0 81H108M0 90H108M0 99H108"/>
-    <circle cx="54" cy="54" r="33"/>
-  </g>
-</svg>

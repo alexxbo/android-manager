@@ -14,11 +14,13 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
 - `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
-- `icon/AppIcon.icon` — the app icon, an Icon Composer document in the style of Android adaptive icons: SVG layers on
-  the 108-unit adaptive icon grid, a background (gradient fill and `grid.svg`) and a foreground symbol (`device.svg`,
-  `arrow.svg`) inside the 66-unit safe zone. On macOS the whole 108-unit layer shows inside the squircle.
-  `build-app.sh` compiles it with `actool` from Xcode 26 or later into `Assets.car` and `AppIcon.icns`; with an
-  older Xcode the app builds with the generic icon. Preview a change without building:
+- `icon/AppIcon.icon` — the app icon, an Icon Composer document drawn after the sample icon on Android's adaptive icon
+  page: a blue gradient background (the fill in `icon.json`) and a foreground of SVG layers, the eight-point badge
+  (`badge.svg`, `badge-shadow.svg`) and the Android robot head (`android.svg`). The SVGs use Android's 108 dp layer
+  coordinates; their viewBox is the inner 72 dp that an Android launcher shows inside its mask, which macOS fills with
+  its squircle, and the foreground stays inside the 66 dp safe zone. The robot head needs the CC BY 3.0 attribution in
+  `README.md`. `build-app.sh` compiles the icon with `actool` from Xcode 26 or later into `Assets.car` and
+  `AppIcon.icns`; with an older Xcode the app builds with the generic icon. Preview a change without building:
   `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" "$PWD/icon/AppIcon.icon" --export-image --output-file out.png --platform macOS --rendition Default --width 1024 --height 1024 --scale 1`
   (renditions: `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight`, `TintedDark`).
 
@@ -66,6 +68,7 @@ To try the recipe without touching real devices, also `export HOME=<scratch>` an
 - The CLI listing has no download sizes; confirm sheets say "size unknown" for installs.
 - `actool` can resolve a relative `.icon` path against a folder other than the current one and fail with "no such file":
   pass absolute paths.
+- `ictool` writes PNGs tagged Display P3: convert them to sRGB before comparing colour values with sRGB art.
 
 ## Style
 
