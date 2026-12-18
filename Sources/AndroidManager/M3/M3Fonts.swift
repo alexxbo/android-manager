@@ -41,7 +41,20 @@ enum M3Fonts {
 
     private static func tag(_ s: String) -> Int { s.utf8.reduce(0) { $0 << 8 | Int($1) } }
 
+    private static var cache: [String: Font] = [:]
+    private static let cacheLock = NSLock()
+
+    /// Fonts are looked up on every view evaluation, so each family, size and axis set builds its CTFont once.
     static func font(family: String, size: CGFloat, axes: [String: Double] = [:]) -> Font {
+        let key = "\(family)|\(size)|" + axes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        if let hit = cache[key] { return hit }
+        let made = makeFont(family: family, size: size, axes: axes)
+        cache[key] = made
+        return made
+    }
+
+    private static func makeFont(family: String, size: CGFloat, axes: [String: Double]) -> Font {
         var attrs: [CFString: Any] = [kCTFontFamilyNameAttribute: family]
         if !axes.isEmpty {
             attrs[kCTFontVariationAttribute] = Dictionary(uniqueKeysWithValues: axes.map { (tag($0.key), $0.value) })

@@ -20,7 +20,14 @@ struct OperationDialog: View {
     private var heroSymbol: M3Symbol {
         switch m.phase {
         case .finished(_, let ok): return ok ? .checkCircle : .warning
-        default: return op.danger ? .warning : .download
+        default:
+            if op.danger { return .warning }
+            switch op.verb {
+            case "Start": return .play
+            case "Stop": return .stop
+            case "Delete snapshot": return .deleteSweep
+            default: return .download
+            }
         }
     }
 

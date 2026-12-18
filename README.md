@@ -54,7 +54,8 @@ Android is a trademark of Google LLC.
 
 ## Fonts
 
-The app bundles [Roboto](https://github.com/googlefonts/roboto-3-classic), Roboto Mono and
-[Material Symbols](https://github.com/google/material-design-icons), all under the Apache License 2.0
-(`Sources/AndroidManager/Resources/Fonts/LICENSE-Apache-2.0.txt`), and [Roboto Flex](https://github.com/googlefonts/roboto-flex)
-under the SIL Open Font License 1.1 (`Sources/AndroidManager/Resources/Fonts/OFL-RobotoFlex.txt`).
+The app bundles [Roboto](https://github.com/googlefonts/roboto-classic), [Roboto Mono](https://github.com/googlefonts/robotomono)
+and [Roboto Flex](https://github.com/TypeNetwork/Roboto-Flex) under the SIL Open Font License 1.1
+(`Sources/AndroidManager/Resources/Fonts/OFL.txt`, with each font's copyright line), and a subset of
+[Material Symbols](https://github.com/google/material-design-icons) under the Apache License 2.0
+(`Sources/AndroidManager/Resources/Fonts/LICENSE-Apache-2.0.txt`).

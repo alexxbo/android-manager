@@ -25,6 +25,7 @@ enum SnapshotDriver {
             case "details": m.filter.showDetails = true
             case "nodetails": m.filter.showDetails = false
             case "beta": m.filter.channel = .beta
+            case "canary": m.filter.channel = .canary
             case "reload": await m.reload()
             case "scan": m.tab = .disk; m.checkProjects(); while m.scanning { try? await Task.sleep(nanoseconds: 300_000_000) }
             case "fetch": m.fetchAvailable(); try? await Task.sleep(nanoseconds: 500_000_000); while m.loadingList { try? await Task.sleep(nanoseconds: 300_000_000) }

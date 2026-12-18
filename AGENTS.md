@@ -1,6 +1,6 @@
 # SDK Manager for Android — notes for coding agents
 
-SDK Manager for Android is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
+SDK Manager for Android is a native SwiftUI Mac app (macOS 14+, follows the light or dark appearance, English UI)
 that replaces the Android SDK Manager and the core of the Device Manager
 without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 `--no-metrics --sdk=<path>`. It has no downloader of its own and does not use `sdkmanager`.

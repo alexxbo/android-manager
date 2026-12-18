@@ -57,7 +57,7 @@ struct DeviceRow: View {
                     Text(avd.name + (avd.alwaysColdBoot ? " · always cold boot" : "")).font(M3Type.mono(11)).foregroundStyle(M3.onSurfaceVariant).lineLimit(2)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(avd.imageLabel).font(M3Type.roboto(13)).foregroundStyle(M3.onSurface).lineLimit(1).truncationMode(.middle)
+                    Text(avd.imageLabel).font(M3Type.roboto(13)).foregroundStyle(M3.onSurface).lineLimit(2).truncationMode(.middle)
                     if !avd.imageInstalled { Text("Image not installed").font(M3Type.bodySmall).foregroundStyle(M3.error) }
                 }.frame(width: 250, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {

@@ -64,10 +64,12 @@ struct DiskView: View {
     private var usageBar: some View {
         GeometryReader { g in
             let total = max(1, packageTotal + deviceTotal)
-            let w = g.size.width
-            HStack(spacing: 4) {
-                Capsule().fill(M3.primary).frame(width: max(8, w * CGFloat(packageTotal) / CGFloat(total) - 2))
-                Capsule().fill(M3.tertiary).frame(width: max(8, w * CGFloat(deviceTotal) / CGFloat(total) - 2))
+            let minimum: CGFloat = 8, gap: CGFloat = 4
+            // Each capsule keeps a minimum width and the rest is shared by size, so the bar never outgrows the tiles.
+            let spare = max(0, g.size.width - gap - 2 * minimum)
+            HStack(spacing: gap) {
+                Capsule().fill(M3.primary).frame(width: minimum + spare * CGFloat(packageTotal) / CGFloat(total))
+                Capsule().fill(M3.tertiary).frame(width: minimum + spare * CGFloat(deviceTotal) / CGFloat(total))
             }
         }
         .frame(height: 8).accessibilityHidden(true)

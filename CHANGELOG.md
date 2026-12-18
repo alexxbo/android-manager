@@ -11,7 +11,6 @@ All notable changes to this project are documented here. The format follows
 - New Material Design 3 look with a purple scheme that follows the macOS light or dark appearance: a navigation rail
   (Sites included), grouped SDK lists with system images, device cards with a More menu (cold boot, delete snapshot,
   always cold boot, wipe data and delete are available only on a stopped device) and in-window dialogs.
-- The SDK location can be changed from every tab.
 
 ## [1.0.0-alpha.1] - 2026-12-18
 

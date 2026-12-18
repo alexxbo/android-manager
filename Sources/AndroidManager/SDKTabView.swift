@@ -21,6 +21,7 @@ struct SDKTabView: View {
                 }
             }
             filters
+            if columnCount == 1 { columnHeader(compact: false, scrollerInset: 15) }
             packageList
             footer
         }
@@ -36,6 +37,21 @@ struct SDKTabView: View {
         }
     }
 
+    @State private var columnCount = 1
+
+    /// Aligned to the row columns of PackageRow: group inset 8 + row inset 4 + checkbox 20 + spacing 8 on the left.
+    /// A header outside the scroll view also has to clear the scroller (about 15 pt) that narrows the rows.
+    private func columnHeader(compact: Bool, scrollerInset: CGFloat = 0) -> some View {
+        HStack(spacing: 8) {
+            Text("Name").frame(maxWidth: .infinity, alignment: .leading)
+            Text("Version").frame(width: compact ? 64 : 96, alignment: .trailing)
+            Text("Status").frame(width: compact ? 128 : 200, alignment: .leading)
+            Text("Size").frame(width: compact ? 64 : 72, alignment: .trailing)
+        }
+        .font(M3Type.labelMedium).foregroundStyle(M3.onSurfaceVariant)
+        .padding(.leading, 40).padding(.trailing, 16 + scrollerInset)
+    }
+
     private var packageList: some View {
         GeometryReader { geo in
             let groups = Catalog.groups(m.catalog, tab: tab, filter: m.filter)
@@ -45,6 +61,7 @@ struct SDKTabView: View {
                     .padding(.bottom, 8)
             }
             .scrollIndicators(.automatic)
+            .onChange(of: columns, initial: true) { _, c in columnCount = c }
         }
     }
 
@@ -55,7 +72,8 @@ struct SDKTabView: View {
             // Alternate groups between the columns, so each keeps the list's order and the heights stay close.
             HStack(alignment: .top, spacing: 12) {
                 ForEach(0..<columns, id: \.self) { c in
-                    VStack(spacing: 12) {
+                    LazyVStack(spacing: 12) {
+                        columnHeader(compact: true)
                         ForEach(Array(groups.enumerated()).filter { $0.offset % columns == c }, id: \.element.id) { GroupSection(group: $0.element, tab: tab, compact: true) }
                     }.frame(maxWidth: .infinity, alignment: .top)
                 }
@@ -117,7 +135,11 @@ struct GroupSection: View {
         return Group {
             if tab == .platforms {
                 M3ShapeBadge(shape: .cookie, size: 44, container: container) {
-                    Text(apiNumber).font(M3Type.flex(22, weight: 850, width: 70)).foregroundStyle(content)
+                    if let n = apiNumber {
+                        Text(n).font(M3Type.flex(22, weight: 850, width: 70)).foregroundStyle(content)
+                    } else {
+                        M3Icon(.science, size: 22).foregroundStyle(content)
+                    }
                 }
             } else {
                 M3ShapeBadge(shape: .flower, size: 44, container: container) { M3Icon(toolSymbol, size: 22).foregroundStyle(content) }
@@ -125,10 +147,11 @@ struct GroupSection: View {
         }
     }
 
-    /// "Android API 37.2-ext25" shows 37.
-    private var apiNumber: String {
+    /// "Android API 37.2-ext25" shows 37. A canary group ("Android CANARY Preview 20260909") has no API number
+    /// that fits the badge, so it gets an icon instead.
+    private var apiNumber: String? {
         let digits = group.title.drop { !$0.isNumber }.prefix { $0.isNumber }
-        return digits.isEmpty ? "?" : String(digits)
+        return digits.isEmpty || digits.count > 3 ? nil : String(digits)
     }
 
     private var toolSymbol: M3Symbol {
@@ -159,15 +182,13 @@ struct PackageRow: View {
                 .accessibilityLabel(entry.title)
             if isImage { M3Icon(.devices, size: 18).foregroundStyle(M3.onSurfaceVariant) }
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.title).font(M3Type.bodyLarge).foregroundStyle(M3.onSurface).lineLimit(1)
+                Text(entry.title).font(M3Type.bodyLarge).foregroundStyle(M3.onSurface).lineLimit(2)
                 if !compact { Text(entry.path).font(M3Type.mono(11)).foregroundStyle(M3.onSurfaceVariant).lineLimit(1).truncationMode(.middle) }
             }.frame(maxWidth: .infinity, alignment: .leading)
             Text(entry.version).font(M3Type.mono(12)).foregroundStyle(M3.onSurfaceVariant).frame(width: compact ? 64 : 96, alignment: .trailing)
             statusView.frame(width: compact ? 128 : 200, alignment: .leading)
-            if !compact {
-                Text(entry.installed.map { DiskSize.format($0.sizeBytes) } ?? "").font(M3Type.mono(12)).foregroundStyle(M3.onSurfaceVariant)
-                    .frame(width: 72, alignment: .trailing)
-            }
+            Text(entry.installed.map { DiskSize.format($0.sizeBytes) } ?? "").font(M3Type.mono(12)).foregroundStyle(M3.onSurfaceVariant)
+                .frame(width: compact ? 64 : 72, alignment: .trailing)
         }
         .padding(.leading, isImage ? 24 : 4).padding(.trailing, 8).frame(minHeight: 52)
         .background(RoundedRectangle(cornerRadius: M3Radius.m, style: .continuous).fill(changing ? M3.primaryContainer.opacity(0.35) : M3.surfaceContainerLow.opacity(0.6)))
@@ -238,11 +259,10 @@ struct UpdateSitesView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 M3ShapeBadge(shape: t.badge, size: 44, container: t.content.opacity(0.9)) { M3Icon(t.symbol, size: 22).foregroundStyle(t.container) }
-                Text("Channel").font(M3Type.labelMedium).foregroundStyle(t.content.opacity(0.8)).accessibilityHidden(true)
                 Spacer()
+                Text("CLI flag").font(M3Type.labelMedium).foregroundStyle(t.content.opacity(0.8))
                 Text(c.installFlag ?? "none").font(M3Type.mono(13)).foregroundStyle(t.content)
                     .padding(.horizontal, 10).frame(height: 28).background(Capsule().fill(t.content.opacity(0.16)))
-                    .accessibilityLabel("CLI flag \(c.installFlag ?? "none")")
             }
             Text(c.title).font(M3Type.titleLarge).foregroundStyle(t.content)
             HStack(alignment: .lastTextBaseline, spacing: 8) {
