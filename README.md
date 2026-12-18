@@ -19,9 +19,9 @@ The default SDK is `~/Library/Android/sdk` and can be changed in the app.
 ## Install
 
 1. Download `SDK-Manager-for-Android-<version>.dmg` from the [latest release](https://github.com/alexxbo/sdk-manager-for-android/releases).
-2. Open the DMG and drag **SDK Manager** to **Applications**.
+2. Open the DMG and drag **SDK Manager for Android** to **Applications**.
 3. Release builds are ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Open the app once,
-   then open **System Settings > Privacy & Security**, scroll to the message about "SDK Manager", click
+   then open **System Settings > Privacy & Security**, scroll to the message about "SDK Manager for Android", click
    **Open Anyway** and confirm. Later launches open normally.
 
 Each release has a `.sha256` file to check the download: `shasum -a 256 -c SDK-Manager-for-Android-<version>.dmg.sha256`.
