@@ -244,7 +244,9 @@ final class AppModel: ObservableObject {
         let p = NSOpenPanel()
         p.canChooseDirectories = true
         p.canChooseFiles = false
-        p.directoryURL = env.projectsRoot
+        p.message = "Choose the folder that holds your Android projects."
+        p.prompt = "Choose"
+        p.directoryURL = env.projectsPickerStart
         guard p.runModal() == .OK, let u = p.url else { return }
         var saved = SavedSettings.load(supportDir: env.supportDir)
         saved.projectsRoot = u.path
@@ -254,8 +256,10 @@ final class AppModel: ObservableObject {
 
     func checkProjects() {
         guard !busy else { return }
+        if env.projectsRoot == nil { chooseProjectsRoot() }
+        guard let root = env.projectsRoot else { return }
         scanning = true
-        let root = env.projectsRoot, store = ScanStore(supportDir: env.supportDir)
+        let store = ScanStore(supportDir: env.supportDir)
         Task {
             let result = await Task.detached { ProjectScanner.scan(root: root) }.value
             try? store.save(result)

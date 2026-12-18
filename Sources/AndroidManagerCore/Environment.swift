@@ -5,13 +5,23 @@ public struct AMEnvironment: Sendable {
     public var home: String
     public var sdk: URL
     public var androidBinary: String
-    public var projectsRoot: URL
+    /// Nil until the user picks a folder. No folder fits everyone, and a scan of a folder that holds none of the
+    /// user's projects marks every package they use as "not found in projects".
+    public var projectsRoot: URL?
     public var supportDir: URL
 
     public var avdHome: URL { URL(fileURLWithPath: home).appendingPathComponent(".android/avd") }
     public var qemuImg: URL { sdk.appendingPathComponent("emulator/qemu-img") }
 
-    public init(home: String, sdk: URL, androidBinary: String, projectsRoot: URL, supportDir: URL) {
+    /// Android Studio creates new projects in ~/AndroidStudioProjects, so before a folder is chosen the picker opens there.
+    public var projectsPickerStart: URL {
+        if let projectsRoot { return projectsRoot }
+        let studio = URL(fileURLWithPath: home).appendingPathComponent("AndroidStudioProjects")
+        var isDir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: studio.path, isDirectory: &isDir) && isDir.boolValue ? studio : URL(fileURLWithPath: home)
+    }
+
+    public init(home: String, sdk: URL, androidBinary: String, projectsRoot: URL?, supportDir: URL) {
         self.home = home
         self.sdk = sdk
         self.androidBinary = androidBinary
@@ -21,16 +31,15 @@ public struct AMEnvironment: Sendable {
 
     /// HOME comes from the environment so a scratch home redirects the CLI and the AVD home together:
     /// the CLI ignores ANDROID_AVD_HOME and always reads $HOME/.android/avd.
-    public static func current() -> AMEnvironment {
-        let env = ProcessInfo.processInfo.environment
+    public static func current(environment env: [String: String] = ProcessInfo.processInfo.environment) -> AMEnvironment {
         let home = env["HOME"] ?? NSHomeDirectory()
         let h = URL(fileURLWithPath: home)
         let saved = SavedSettings.load(supportDir: h.appendingPathComponent("Library/Application Support/AndroidManager"))
         return AMEnvironment(
             home: home,
             sdk: URL(fileURLWithPath: saved.sdkPath ?? h.appendingPathComponent("Library/Android/sdk").path),
-            androidBinary: findAndroidBinary(),
-            projectsRoot: URL(fileURLWithPath: saved.projectsRoot ?? h.appendingPathComponent("ws/1.Project").path),
+            androidBinary: findAndroidBinary(environment: env),
+            projectsRoot: saved.projectsRoot.map { URL(fileURLWithPath: $0) },
             supportDir: h.appendingPathComponent("Library/Application Support/AndroidManager"))
     }
 
