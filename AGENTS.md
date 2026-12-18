@@ -23,6 +23,7 @@ Build and test: `swift build`, `swift test --skip JourneyTests`.
   into the SDK folder. Use a scratch SDK and a scratch `HOME`.
 - The CLI ignores `ANDROID_AVD_HOME` and always uses `$HOME/.android/avd`, so a scratch `HOME` redirects it.
 - `avdmanager` is a JVM tool and ignores `$HOME`: set `ANDROID_AVD_HOME` too, or it writes into the real AVD folder.
+- `AM_ANDROID_BINARY=<path>` replaces the CLI lookup (to show the missing-CLI banner without touching the install).
 - Never call `android sdk update` without a package: it updates everything.
 - Running AVDs are detected from the process table, not from `multiinstance.lock` (it stays after exit).
 

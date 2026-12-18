@@ -34,7 +34,9 @@ public struct AMEnvironment: Sendable {
             supportDir: h.appendingPathComponent("Library/Application Support/AndroidManager"))
     }
 
-    public static func findAndroidBinary() -> String {
+    /// AM_ANDROID_BINARY replaces the lookup, so a run can show the missing-CLI state without touching the real install.
+    public static func findAndroidBinary(environment: [String: String] = ProcessInfo.processInfo.environment) -> String {
+        if let o = environment["AM_ANDROID_BINARY"], !o.isEmpty { return o }
         for p in ["/opt/homebrew/bin/android", "/usr/local/bin/android"] where FileManager.default.isExecutableFile(atPath: p) {
             return p
         }

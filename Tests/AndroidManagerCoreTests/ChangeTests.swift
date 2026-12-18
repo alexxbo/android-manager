@@ -46,6 +46,13 @@ final class ChangeTests: XCTestCase {
         XCTAssertNotEqual(r.exitCode, 0)
     }
 
+    /// The missing-CLI state must be reachable on a machine that has the CLI installed.
+    func testBinaryOverrideLetsARunPointAtAnAbsentCLI() {
+        let absent = "/nonexistent/android"
+        XCTAssertEqual(AMEnvironment.findAndroidBinary(environment: ["AM_ANDROID_BINARY": absent]), absent)
+        XCTAssertNotEqual(AMEnvironment.findAndroidBinary(environment: [:]), absent)
+    }
+
     func testChangesRunInOrderAndStopAtTheFirstFailure() async throws {
         let env = try makeScratchEnv()
         var failing = env
