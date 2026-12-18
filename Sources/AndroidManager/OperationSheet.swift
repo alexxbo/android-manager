@@ -103,7 +103,7 @@ struct LogView: View {
                     ForEach(Array(m.log.enumerated()), id: \.offset) { i, l in
                         Text(l).font(M3Type.mono(11)).foregroundStyle(M3.onSurface).frame(maxWidth: .infinity, alignment: .leading).id(i)
                     }
-                }.padding(10)
+                }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 200)
             .background(RoundedRectangle(cornerRadius: M3Radius.s).fill(M3.surfaceContainerLowest))
