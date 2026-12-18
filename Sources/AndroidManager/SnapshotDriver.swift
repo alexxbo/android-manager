@@ -38,13 +38,17 @@ enum SnapshotDriver {
             case "coldboot": if let a = avd(arg) { m.startDevice(a, cold: true) }
             case "stop": if let a = avd(arg) { m.stopDevice(a) }
             case "close": m.closeOperation()
+            case "appearance": NSApp.appearance = NSAppearance(named: arg == "light" ? .aqua : .darkAqua)
+            case "more": if let a = avd(arg) { m.menu.triggers["more:\(a.name)"]?() }
+            case "closemenu": m.menu.close()
+            case "expand": m.tab = .tools
             case "run": m.run()
             case "wait-done":
                 while true { if case .finished = m.phase { break }; try? await Task.sleep(nanoseconds: 500_000_000) }
             default: break
             }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            if !["nodetails", "beta", "close", "run", "reload"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
+            if !["nodetails", "beta", "close", "run", "reload", "appearance", "closemenu"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
         }
         if ProcessInfo.processInfo.environment["AM_SNAPSHOT_QUIT"] != nil { NSApp.terminate(nil) }
     }

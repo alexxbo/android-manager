@@ -53,6 +53,7 @@ final class AppModel: ObservableObject {
     @Published var optionOn = false
     @Published var engineVersion = ""
     @Published var tab: MainTab = .platforms
+    let menu = M3MenuState()
     private var task: Task<Void, Never>?
 
     var catalog: [CatalogEntry] { Catalog.build(available: available, installed: installed) }
