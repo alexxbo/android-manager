@@ -4,7 +4,7 @@ import Foundation
 
 extension AppModel {
     private func startNow(_ op: Operation) {
-        guard !busy else { return }
+        guard !busy, !cliMissing else { return }
         begin(op)
         run()
     }
@@ -70,12 +70,13 @@ extension AppModel {
             note: "Like the IDE's Wipe Data: everything in the device folder goes except config.ini, sdcard.img, user-settings.ini, boot.prop, environments, environment.ini and userdata.img. The device must be stopped.",
             danger: true, option: nil
         ) { _, _ in
-            try act.wipe(a)
+            try await act.wipe(a)
             return "Wiped \(a.displayName)."
         })
     }
 
     func delete(_ a: AVD) {
+        guard !cliMissing else { return }
         let env = self.env
         begin(Operation(
             title: "Delete \(a.displayName)", verb: "Delete device", items: [OperationItem(name: a.displayName, detail: a.directory.path, size: a.sizeBytes)],

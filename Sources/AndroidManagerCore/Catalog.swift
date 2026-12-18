@@ -104,7 +104,7 @@ public enum Catalog {
             let head: (CatalogEntry) -> String = { $0.path.split(separator: "/").first.map(String.init) ?? $0.path }
             if tab == .platforms { rows = rows.filter { head($0) == "platforms" || $0.isInstalled } }
             else {
-                let families = Dictionary(grouping: rows) { toolGroup($0.path) }
+                let families = Dictionary(grouping: rows) { family($0.path) }
                 rows = families.values.flatMap { fam -> [CatalogEntry] in
                     guard let newest = fam.filter({ !$0.isInstalled }).max(by: { VersionOrder.compare($0.version, $1.version) == .orderedAscending }) else { return fam }
                     return fam.filter { $0.isInstalled || $0.id == newest.id }
@@ -114,6 +114,12 @@ public enum Catalog {
         let keyed = Dictionary(grouping: rows) { tab == .platforms ? apiLabel($0.path) : toolGroup($0.path) }
         let sorted = keyed.map { CatalogGroup(title: $0.key, entries: $0.value.sorted(by: order)) }
         return tab == .platforms ? sorted.sorted { numericKey($0.title) > numericKey($1.title) } : sorted.sorted { $0.title < $1.title }
+    }
+
+    /// Side-by-side packages (one directory per version) share a family; every other path is its own.
+    static func family(_ path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init)
+        return parts.count >= 2 && ["build-tools", "cmake", "ndk", "cmdline-tools"].contains(parts[0]) ? parts[0] : path
     }
 
     static func numericKey(_ s: String) -> Double {

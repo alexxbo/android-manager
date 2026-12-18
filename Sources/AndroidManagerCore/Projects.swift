@@ -23,7 +23,7 @@ public enum ProjectScanner {
 
     private static let keyRe = try! NSRegularExpression(
         pattern: #"\b(compileSdkVersion|compileSdk|buildToolsVersion|ndkVersion)\b\s*[=(:]?\s*["']?(?:android-)?([A-Za-z0-9._\-]+)"#)
-    private static let releaseRe = try! NSRegularExpression(pattern: #"\brelease\(\s*(\d+)(?:\s*,\s*(\d+))?"#)
+    private static let releaseRe = try! NSRegularExpression(pattern: #"\brelease\(\s*(\d+)(?:\s*,\s*(\d+))?(?:\s*\)\s*\{[^}]*?\bminorApiLevel\s*=\s*(\d+))?"#)
 
     /// Reads one file's text. Version catalogs and properties files use the same key names as Gradle scripts.
     public static func scan(text: String, into usage: inout ProjectUsage) {
@@ -40,7 +40,8 @@ public enum ProjectScanner {
         }
         for m in releaseRe.matches(in: text, range: full) {
             let major = ns.substring(with: m.range(at: 1))
-            usage.compileSdks.insert(m.range(at: 2).location != NSNotFound ? "\(major).\(ns.substring(with: m.range(at: 2)))" : major)
+            let minorRange = [2, 3].map { m.range(at: $0) }.first { $0.location != NSNotFound }
+            usage.compileSdks.insert(minorRange.map { "\(major).\(ns.substring(with: $0))" } ?? major)
         }
     }
 
@@ -88,8 +89,10 @@ public struct ScanStore: Sendable {
 
 public struct DiskRow: Identifiable, Sendable {
     public enum Kind: String, Sendable { case package = "SDK package", device = "Device" }
-    public var id: String { kind.rawValue + ":" + name }
+    public var id: String { kind.rawValue + ":" + key }
     public let kind: Kind
+    /// Package path or AVD name: display names repeat (system images of different API levels share one).
+    public let key: String
     public let name: String
     public let detail: String
     public let sizeBytes: Int64
@@ -101,10 +104,10 @@ public struct DiskRow: Identifiable, Sendable {
 public enum DiskReport {
     public static func build(installed: [InstalledPackage], avds: [AVD], scan: ScanResult?) -> [DiskRow] {
         var rows = installed.map { p in
-            DiskRow(kind: .package, name: p.displayName.isEmpty ? p.path : p.displayName, detail: p.path + " · " + p.version,
+            DiskRow(kind: .package, key: p.path, name: p.displayName.isEmpty ? p.path : p.displayName, detail: p.path + " · " + p.version,
                     sizeBytes: p.sizeBytes, obsolete: p.obsolete, notFoundInProjects: scan.flatMap { unused(p, $0.usage) })
         }
-        rows += avds.map { DiskRow(kind: .device, name: $0.displayName, detail: $0.imageLabel, sizeBytes: $0.sizeBytes, obsolete: false, notFoundInProjects: nil) }
+        rows += avds.map { DiskRow(kind: .device, key: $0.name, name: $0.displayName, detail: $0.imageLabel, sizeBytes: $0.sizeBytes, obsolete: false, notFoundInProjects: nil) }
         return rows.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 

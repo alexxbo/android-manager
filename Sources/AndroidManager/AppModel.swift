@@ -56,6 +56,9 @@ final class AppModel: ObservableObject {
     private var task: Task<Void, Never>?
 
     var catalog: [CatalogEntry] { Catalog.build(available: available, installed: installed) }
+    /// The CLI is the only engine; without it SDK changes, the package list and device start/stop/delete cannot run.
+    var cliMissing: Bool { !FileManager.default.isExecutableFile(atPath: env.androidBinary) }
+    static let cliInstallCommand = "brew install --cask android-cli"
     var busy: Bool { operation != nil || loadingList || scanning || measuring }
     var emulatorInstalled: Bool { DeviceActions(env: env).emulatorInstalled }
 
@@ -75,7 +78,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Reads only the disk: package.xml files, AVD folders and the process table. It never runs the CLI,
-    /// because even `android sdk list` writes into the SDK folder.
+    /// because even `android sdk list` writes into the SDK folder. (Only `-V`, which takes no SDK, runs at launch.)
     func reload() async {
         loadingSDK = true
         let env = self.env
@@ -90,18 +93,14 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func refreshRunning() async {
-        let running = await RunningDetector.current()
-        for i in avds.indices { avds[i].running = running.contains(avds[i].name) }
-    }
-
     func version() async {
-        let r = await Runner.run(env.androidBinary, ["-V"], environment: env.childEnvironment)
+        guard !cliMissing else { return }
+        let r = await Runner.run(env.androidBinary, ["--no-metrics", "-V"], environment: env.childEnvironment)
         engineVersion = r.output.split(whereSeparator: \.isNewline).last.map(String.init) ?? "unknown"
     }
 
     func fetchAvailable() {
-        guard !busy else { return }
+        guard !busy, !cliMissing else { return }
         loadingList = true
         statusMessage = nil
         let env = self.env
@@ -160,7 +159,7 @@ final class AppModel: ObservableObject {
     func reviewChanges() { reviewChanges(plannedChanges) }
 
     func reviewChanges(_ changes: [PlannedChange]) {
-        guard !changes.isEmpty, !busy else { return }
+        guard !changes.isEmpty, !busy, !cliMissing else { return }
         let env = self.env
         let items = changes.map { c in
             OperationItem(name: c.entry.title.isEmpty ? c.entry.path : c.entry.title,
@@ -239,6 +238,18 @@ final class AppModel: ObservableObject {
         pending = [:]
         pendingUpdates = []
         Task { await reload() }
+    }
+
+    func chooseProjectsRoot() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true
+        p.canChooseFiles = false
+        p.directoryURL = env.projectsRoot
+        guard p.runModal() == .OK, let u = p.url else { return }
+        var saved = SavedSettings.load(supportDir: env.supportDir)
+        saved.projectsRoot = u.path
+        try? saved.save(supportDir: env.supportDir)
+        env.projectsRoot = u
     }
 
     func checkProjects() {

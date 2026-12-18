@@ -21,6 +21,19 @@ final class ProjectTests: XCTestCase {
         XCTAssertEqual(u.ndks, ["27.1.12297006"])
     }
 
+    /// AGP declares a minor API level as a block after release(major).
+    func testMinorApiLevelBlockFormGivesTheMinorPlatform() {
+        var u = ProjectUsage()
+        ProjectScanner.scan(text: """
+        compileSdk {
+            version = release(36) {
+                minorApiLevel = 1
+            }
+        }
+        """, into: &u)
+        XCTAssertEqual(u.compileSdks, ["36.1"])
+    }
+
     func testScanReadsBuildFilesAndSkipsDependencyFolders() throws {
         let env = try makeScratchEnv()
         let root = env.projectsRoot
@@ -66,6 +79,17 @@ final class ProjectTests: XCTestCase {
         XCTAssertEqual(mark("platforms/android-37.2"), false)
         XCTAssertNil(mark("emulator"))
         XCTAssertEqual(rows.first { $0.name == "tools" }?.obsolete, true)
+    }
+
+    /// System images of different API levels share one display name; rows must stay distinct and selectable apart.
+    func testDiskRowsWithTheSameDisplayNameKeepDistinctIds() {
+        func img(_ api: String) -> InstalledPackage {
+            InstalledPackage(path: "system-images/android-\(api)/google_apis_playstore_ps16k/arm64-v8a", displayName: "16 KB Page Size Google Play ARM 64 v8a System Image",
+                             version: "1", obsolete: false, directory: "/x", sizeBytes: 5)
+        }
+        let rows = DiskReport.build(installed: [img("36"), img("37")], avds: [], scan: nil)
+        XCTAssertEqual(Set(rows.map(\.id)).count, 2)
+        XCTAssertEqual(rows.map(\.key).sorted(), [img("36").path, img("37").path].sorted())
     }
 
     func testPlatformMatchesWithAndWithoutDotZero() {

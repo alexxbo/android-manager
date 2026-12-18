@@ -32,6 +32,24 @@ final class JourneyTests: XCTestCase {
         XCTAssertNil(SDKScanner.installed(sdk: env.sdk).first { $0.path == pkg })
     }
 
+    /// The Update button runs `sdk update <path>`; an installed copy whose recorded revision is older must come back to the listed one.
+    func testUpdateBringsAnOlderInstalledPackageToTheListedVersion() async throws {
+        let env = try scratch()
+        let pt = "platform-tools"
+        let ins = await Runner.run(env.androidBinary, env.androidArgs(["sdk", "install", pt]), environment: env.childEnvironment)
+        XCTAssertEqual(ins.exitCode, 0)
+        let xml = env.sdk.appendingPathComponent("\(pt)/package.xml")
+        let latest = try XCTUnwrap(SDKScanner.installed(sdk: env.sdk).first { $0.path == pt }).version
+        let major = try XCTUnwrap(Int(latest.split(separator: ".").first ?? ""))
+        let text = try String(contentsOf: xml, encoding: .utf8)
+        try text.replacingOccurrences(of: "<major>\(major)</major>", with: "<major>\(major - 1)</major>").write(to: xml, atomically: true, encoding: .utf8)
+        let old = try XCTUnwrap(SDKScanner.installed(sdk: env.sdk).first { $0.path == pt })
+        XCTAssertNotEqual(old.version, latest)
+        let upd = await ChangeRunner.run([PlannedChange(kind: .update, entry: CatalogEntry(path: pt, version: old.version, title: "", channel: .stable, installed: old, updateTo: latest))], env: env, onLine: { _ in })
+        XCTAssertEqual(upd.first?.1, .done)
+        XCTAssertEqual(SDKScanner.installed(sdk: env.sdk).first { $0.path == pt }?.version, latest)
+    }
+
     func testUnknownPackageIsReportedAsFailure() async throws {
         let env = try scratch()
         let r = await ChangeRunner.run([PlannedChange(kind: .install, entry: entry("nonexistent/foo", "1.0.0"))], env: env, onLine: { _ in })

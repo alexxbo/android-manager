@@ -63,4 +63,12 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(g.entries.filter { !$0.isInstalled }.count, 1)
         XCTAssertTrue(g.entries.contains { $0.isInstalled && $0.version == "37.0.0" })
     }
+
+    /// Every extras/ path is its own family: with details off each uninstalled one still gets a row.
+    func testExtrasKeepsOneRowPerPackageNotOnePerGroup() throws {
+        let g = Catalog.groups(try catalog(), tab: .tools, filter: Catalog.Filter()).first { $0.title == "Extras" }!
+        XCTAssertTrue(g.entries.contains { $0.path == "extras/google/m2repository" })
+        XCTAssertTrue(g.entries.contains { $0.path == "extras/google/market_licensing" })
+        XCTAssertGreaterThanOrEqual(g.entries.count, 10)
+    }
 }

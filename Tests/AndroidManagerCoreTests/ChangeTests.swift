@@ -53,7 +53,12 @@ final class ChangeTests: XCTestCase {
         let a = PlannedChange(kind: .remove, entry: entry("a", "1.0.0")), b = PlannedChange(kind: .remove, entry: entry("b", "1.0.0"))
         let results = await ChangeRunner.run([a, b], env: failing, onLine: { _ in })
         XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results[0].0, a)
         XCTAssertEqual(results[0].1, .failed("Exit code 1"))
+        var passing = env
+        passing.androidBinary = "/usr/bin/true"
+        let both = await ChangeRunner.run([b, a], env: passing, onLine: { _ in })
+        XCTAssertEqual(both.map { $0.0 }, [b, a])
     }
 }
 

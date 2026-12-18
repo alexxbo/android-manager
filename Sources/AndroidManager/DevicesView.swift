@@ -10,7 +10,7 @@ struct DevicesView: View {
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                     Text("The Android Emulator package is not installed in this SDK, so devices cannot start.")
-                    Button("Install emulator…") { m.installEmulator() }.disabled(m.busy)
+                    Button("Install emulator…") { m.installEmulator() }.disabled(m.busy || m.cliMissing)
                 }
                 .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Color.yellow.opacity(0.12)))
             }
@@ -57,9 +57,9 @@ struct DeviceRow: View {
             }.frame(width: 100, alignment: .leading)
             HStack {
                 if avd.running {
-                    Button("Stop") { m.stopDevice(avd) }
+                    Button("Stop") { m.stopDevice(avd) }.disabled(m.cliMissing)
                 } else {
-                    Button("Start") { m.startDevice(avd, cold: false) }
+                    Button("Start") { m.startDevice(avd, cold: false) }.disabled(m.cliMissing)
                 }
                 Menu {
                     Button("Cold boot") { m.startDevice(avd, cold: true) }.disabled(avd.running)

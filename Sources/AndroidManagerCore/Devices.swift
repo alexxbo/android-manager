@@ -143,8 +143,15 @@ public struct DeviceActions: Sendable {
         if r.exitCode != 0 { throw DeviceError.failed(lastLine(r.output)) }
     }
 
+    /// The `running` flag on an AVD is from the last refresh; a device started elsewhere since then must still block
+    /// destructive actions, so they re-read the process table right before acting.
+    func requireStopped(_ avd: AVD) async throws {
+        let now = await RunningDetector.current()
+        if avd.running || now.contains(avd.name) { throw DeviceError.running(avd.name) }
+    }
+
     public func delete(_ avd: AVD) async throws {
-        if avd.running { throw DeviceError.running(avd.name) }
+        try await requireStopped(avd)
         let r = await cli(["emulator", "remove", "--force", avd.name])
         if r.exitCode != 0 { throw DeviceError.failed(lastLine(r.output)) }
     }
@@ -160,8 +167,8 @@ public struct DeviceActions: Sendable {
         return kids.filter { !Self.wipeKeeps.contains($0.lastPathComponent) }
     }
 
-    public func wipe(_ avd: AVD) throws {
-        if avd.running { throw DeviceError.running(avd.name) }
+    public func wipe(_ avd: AVD) async throws {
+        try await requireStopped(avd)
         for u in wipeCandidates(avd) { try FileManager.default.removeItem(at: u) }
     }
 
@@ -228,7 +235,7 @@ public struct DeviceActions: Sendable {
     /// the next start is a cold boot. qcow2 never truncates on snapshot delete, so a disk that did not
     /// shrink is rewritten with its backing file kept, and swapped in only if smaller and identical.
     public func deleteQuickBootSnapshot(_ avd: AVD, onLine: @escaping @Sendable (String) -> Void = { _ in }) async throws -> SnapshotResult {
-        if avd.running { throw DeviceError.running(avd.name) }
+        try await requireStopped(avd)
         guard FileManager.default.isExecutableFile(atPath: env.qemuImg.path) else { throw DeviceError.emulatorMissing }
         let fm = FileManager.default
         let before = DiskSize.allocated(avd.directory)

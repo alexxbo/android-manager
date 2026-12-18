@@ -1,4 +1,5 @@
 import AndroidManagerCore
+import AppKit
 import SwiftUI
 
 enum MainTab: String, CaseIterable, Identifiable {
@@ -12,6 +13,7 @@ struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Manager for the Android SDK and Devices").font(.title3)
+            if m.cliMissing { cliBanner }
             sdkLocation
             HStack(spacing: 8) {
                 ForEach(MainTab.allCases) { t in
@@ -35,6 +37,16 @@ struct ContentView: View {
         }
         .padding(20)
         .sheet(item: Binding(get: { m.operation }, set: { _ in })) { op in OperationSheet(op: op) }
+    }
+
+    private var cliBanner: some View {
+        HStack {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+            Text("The Android CLI is not installed, so SDK changes and device start, stop and delete are off. Install it with:")
+            Text(AppModel.cliInstallCommand).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+            Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(AppModel.cliInstallCommand, forType: .string) }
+        }
+        .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Color.yellow.opacity(0.12)))
     }
 
     private var sdkLocation: some View {

@@ -17,7 +17,7 @@ struct SDKTabView: View {
             if m.available.isEmpty {
                 HStack {
                     Text("The package list has not been loaded yet. Installed packages below come from disk.").foregroundStyle(.secondary)
-                    Button("Load package list") { m.fetchAvailable() }.disabled(m.busy)
+                    Button("Load package list") { m.fetchAvailable() }.disabled(m.busy || m.cliMissing)
                 }
             }
             header
@@ -43,7 +43,7 @@ struct SDKTabView: View {
 
     private var footer: some View {
         HStack(spacing: 16) {
-            Button("Refresh list") { m.fetchAvailable() }.disabled(m.busy)
+            Button("Refresh list") { m.fetchAvailable() }.disabled(m.busy || m.cliMissing)
             if let d = m.availableDate { Text("List loaded \(AMFormat.date(d))").font(.caption).foregroundStyle(.secondary) }
             Spacer()
             Picker("Include", selection: $m.filter.channel) {
@@ -52,7 +52,7 @@ struct SDKTabView: View {
             Toggle("Hide obsolete packages", isOn: $m.filter.hideObsolete)
             Toggle("Show package details", isOn: $m.filter.showDetails)
             Button("Apply (\(m.plannedChanges.count))") { m.reviewChanges() }
-                .buttonStyle(.borderedProminent).disabled(m.plannedChanges.isEmpty || m.busy)
+                .buttonStyle(.borderedProminent).disabled(m.plannedChanges.isEmpty || m.busy || m.cliMissing)
         }
     }
 }

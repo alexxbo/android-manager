@@ -18,6 +18,8 @@ struct DiskView: View {
                 Spacer()
             }
             HStack {
+                Text("Projects folder: \(m.env.projectsRoot.path)").lineLimit(1).truncationMode(.middle)
+                Button("Change…") { m.chooseProjectsRoot() }.disabled(m.busy)
                 Button("Check projects") { m.checkProjects() }.disabled(m.busy)
                 if m.scanning { Text("Scanning \(m.env.projectsRoot.path)…").foregroundStyle(.secondary) }
                 else if let s = m.scan {
@@ -52,9 +54,9 @@ struct DiskView: View {
                 Spacer()
                 Button("Remove selected packages…") {
                     let ids = selected.filter { $0.hasPrefix("SDK package:") }
-                    let pk = m.installed.filter { p in ids.contains("SDK package:" + (p.displayName.isEmpty ? p.path : p.displayName)) }
+                    let pk = m.installed.filter { p in ids.contains("\(DiskRow.Kind.package.rawValue):" + p.path) }
                     m.removePackages(pk)
-                }.disabled(!selected.contains { $0.hasPrefix("SDK package:") } || m.busy)
+                }.disabled(!selected.contains { $0.hasPrefix("SDK package:") } || m.busy || m.cliMissing)
             }
         }
     }

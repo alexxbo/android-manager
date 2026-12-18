@@ -28,12 +28,12 @@ final class DeviceTests: XCTestCase {
         XCTAssertFalse(listed[0].running)
     }
 
-    func testWipeKeepsExactlyTheIDEsSevenFoundationalFiles() throws {
+    func testWipeKeepsExactlyTheIDEsSevenFoundationalFiles() async throws {
         let env = try makeScratchEnv()
         let keep = ["config.ini", "sdcard.img", "user-settings.ini", "boot.prop", "environment.ini", "userdata.img", "environments/"]
         let drop = ["userdata-qemu.img.qcow2", "cache.img", "snapshots/default_boot/ram.bin", "hardware-qemu.ini", "multiinstance.lock", "data/misc/x", "AVD.conf"]
         let avd = try addAVD(env, name: "Pixel_10", files: keep + drop)
-        try DeviceActions(env: env).wipe(avd)
+        try await DeviceActions(env: env).wipe(avd)
         let left = try FileManager.default.contentsOfDirectory(atPath: avd.directory.path).sorted()
         XCTAssertEqual(left, ["boot.prop", "config.ini", "environment.ini", "environments", "sdcard.img", "user-settings.ini", "userdata.img"])
     }
@@ -42,10 +42,26 @@ final class DeviceTests: XCTestCase {
         let env = try makeScratchEnv()
         var avd = try addAVD(env, name: "Pixel_10", files: ["userdata-qemu.img.qcow2"])
         avd.running = true
-        XCTAssertThrowsError(try DeviceActions(env: env).wipe(avd)) { XCTAssertEqual($0 as? DeviceError, .running("Pixel_10")) }
+        do { try await DeviceActions(env: env).wipe(avd); XCTFail("wiped a running device") } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
         do { try await DeviceActions(env: env).delete(avd); XCTFail("deleted a running device") } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
         do { _ = try await DeviceActions(env: env).deleteQuickBootSnapshot(avd); XCTFail() } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
         XCTAssertTrue(FileManager.default.fileExists(atPath: avd.directory.appendingPathComponent("userdata-qemu.img.qcow2").path))
+    }
+
+    /// The AVD struct says stopped (a stale refresh) but a qemu process for it started since: the process table wins.
+    func testDestructiveActionsRecheckTheProcessTable() async throws {
+        let env = try makeScratchEnv()
+        let avd = try addAVD(env, name: "Pixel_10", files: ["userdata-qemu.img.qcow2", "cache.img"])
+        XCTAssertFalse(avd.running)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 30; true", "qemu-system-aarch64-headless", "-avd", "Pixel_10"]
+        try p.run()
+        defer { p.terminate(); p.waitUntilExit() }
+        do { try await DeviceActions(env: env).wipe(avd); XCTFail("wiped a device that started after the refresh") } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
+        do { _ = try await DeviceActions(env: env).deleteQuickBootSnapshot(avd); XCTFail() } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
+        do { try await DeviceActions(env: env).delete(avd); XCTFail() } catch { XCTAssertEqual(error as? DeviceError, .running("Pixel_10")) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: avd.directory.appendingPathComponent("cache.img").path))
     }
 
     func testAlwaysColdBootChangesOnlyThatLine() throws {
