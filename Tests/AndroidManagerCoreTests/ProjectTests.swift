@@ -36,7 +36,7 @@ final class ProjectTests: XCTestCase {
 
     func testScanReadsBuildFilesAndSkipsDependencyFolders() throws {
         let env = try makeScratchEnv()
-        let root = env.projectsRoot
+        let root = try XCTUnwrap(env.projectsRoot)
         func write(_ p: String, _ t: String) throws {
             let u = root.appendingPathComponent(p)
             try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -18,10 +18,10 @@ struct DiskView: View {
                 Spacer()
             }
             HStack {
-                Text("Projects folder: \(m.env.projectsRoot.path)").lineLimit(1).truncationMode(.middle)
-                Button("Change…") { m.chooseProjectsRoot() }.disabled(m.busy)
-                Button("Check projects") { m.checkProjects() }.disabled(m.busy)
-                if m.scanning { Text("Scanning \(m.env.projectsRoot.path)…").foregroundStyle(.secondary) }
+                Text("Projects folder: \(m.env.projectsRoot?.path ?? "not chosen")").lineLimit(1).truncationMode(.middle)
+                Button(m.env.projectsRoot == nil ? "Choose…" : "Change…") { m.chooseProjectsRoot() }.disabled(m.busy)
+                Button(m.env.projectsRoot == nil ? "Check projects…" : "Check projects") { m.checkProjects() }.disabled(m.busy)
+                if m.scanning, let root = m.env.projectsRoot { Text("Scanning \(root.path)…").foregroundStyle(.secondary) }
                 else if let s = m.scan {
                     Text("Checked \(AMFormat.date(s.date)) · \(s.usage.filesScanned) build files in \(s.usage.projects) projects under \(s.root)")
                         .foregroundStyle(.secondary)
