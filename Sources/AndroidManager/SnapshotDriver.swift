@@ -44,14 +44,37 @@ enum SnapshotDriver {
             case "closemenu": m.menu.close()
             case "expand": m.tab = .tools
             case "run": m.run()
+            case "slow":
+                // An operation that keeps running, to see that Escape does not close a run in progress.
+                m.begin(Operation(title: "Slow test", verb: "Go", items: [], note: nil, danger: false, option: nil) { _, _ in
+                    try await Task.sleep(nanoseconds: 6_000_000_000); return "done"
+                })
+            case "key":
+                // Posts the key through the real window's event path, so key equivalents and focus behave as for a person.
+                if let w = NSApp.windows.first(where: { $0.isVisible }), let k = Key(rawValue: arg ?? "") {
+                    w.makeKeyAndOrderFront(nil)
+                    NSApp.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: w.windowNumber, context: nil, characters: k.characters, charactersIgnoringModifiers: k.characters, isARepeat: false, keyCode: k.code)!)
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                }
+            case "state": break
             case "wait-done":
                 while true { if case .finished = m.phase { break }; try? await Task.sleep(nanoseconds: 500_000_000) }
             default: break
             }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
-            if !["nodetails", "beta", "close", "run", "reload", "appearance", "closemenu"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
+            if ["key", "state", "slow", "run", "close"].contains(verb) || verb.hasPrefix("confirm") {
+                print("STATE after \(s): operation=\(m.operation?.title ?? "none") phase=\(m.phase) menuOpen=\(m.menu.presented != nil)")
+            }
+            if !["nodetails", "beta", "close", "run", "reload", "appearance", "closemenu", "key", "state"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
         }
         if ProcessInfo.processInfo.environment["AM_SNAPSHOT_QUIT"] != nil { NSApp.terminate(nil) }
+    }
+
+    private enum Key: String {
+        case `return`, escape, tab
+        var characters: String { switch self { case .return: "\r"; case .escape: "\u{1b}"; case .tab: "\t" } }
+        var code: UInt16 { switch self { case .return: 36; case .escape: 53; case .tab: 48 } }
     }
 
     static func capture(name: String, dir: String) {
