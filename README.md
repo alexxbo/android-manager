@@ -61,11 +61,19 @@ The default SDK is `~/Library/Android/sdk` and can be changed in the app.
 
 ## Install
 
+With [Homebrew](https://brew.sh), which also installs the Android CLI:
+
+```sh
+brew install --cask alexxbo/tap/sdk-manager-for-android
+```
+
+Or by hand:
+
 1. Download `SDK-Manager-for-Android-<version>.dmg` from the [latest release](https://github.com/alexxbo/sdk-manager-for-android/releases).
 2. Open the DMG and drag **SDK Manager for Android** to **Applications**.
 
 > [!IMPORTANT]
-> **macOS blocks the first launch.** The app is not signed with an Apple Developer ID or notarized by Apple.
+> **macOS blocks the first launch**, however you install it. The app is not signed with an Apple Developer ID or notarized by Apple.
 > Allow it once:
 >
 > 1. Open the app. When macOS says it cannot verify the app, click **Done**, not **Move to Trash**.

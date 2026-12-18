@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Install with Homebrew: `brew install --cask alexxbo/tap/sdk-manager-for-android`. The release workflow updates the cask.
+
 ### Changed
 
 - New Material Design 3 look with a purple scheme that follows the macOS light or dark appearance: a navigation rail

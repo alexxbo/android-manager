@@ -30,3 +30,42 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "SDK Manager for Android $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+
+  # A separate job so "Re-run failed jobs" repeats only the cask bump: the release above already exists.
+  cask:
+    needs: release
+    runs-on: macos-26
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update Homebrew cask
+        # Forks have no deploy key: skip there instead of failing a release that already published.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          if [[ -z "$TAP_DEPLOY_KEY" ]]; then
+            echo "::notice::TAP_DEPLOY_KEY is not set; the Homebrew cask was not updated."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$TAP_DEPLOY_KEY" > ~/.ssh/tap_key
+          chmod 600 ~/.ssh/tap_key
+          # Pin GitHub's published host keys instead of trusting the first connection.
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/tap_key -o IdentitiesOnly=yes"
+          git clone --depth 1 git@github.com:alexxbo/homebrew-tap.git "$RUNNER_TEMP/tap"
+          # The checksum of the published asset, so a retry always matches what people download.
+          gh release download "$GITHUB_REF_NAME" --pattern '*.sha256' --dir "$RUNNER_TEMP"
+          sha=$(cut -d' ' -f1 "$RUNNER_TEMP"/*.sha256)
+          scripts/update-cask.sh "$RUNNER_TEMP/tap/Casks/sdk-manager-for-android.rb" "$VERSION" "$sha"
+          cd "$RUNNER_TEMP/tap"
+          if git diff --quiet; then
+            echo "Cask already at $VERSION."
+            exit 0
+          fi
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -am "Update sdk-manager-for-android to $VERSION"
+          git push origin HEAD:main

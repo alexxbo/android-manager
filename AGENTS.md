@@ -22,7 +22,9 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 - `scripts/build-app.sh` — builds `SDK Manager for Android.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
   (default `0.0.0-dev`). `scripts/make-dmg.sh` packs it into `dist/` as an ULFO DMG with a `.sha256`.
 - `.github/workflows` — `ci.yml` (build, tests, DMG artifact) and `release.yml` (a `v*` tag publishes a GitHub release,
-  a pre-release when the tag has `-`; notes come from `CHANGELOG.md`). The tag is the only source of the version.
+  a pre-release when the tag has `-`; notes come from `CHANGELOG.md`). The tag is the only source of the version. A second job, `cask`, then bumps
+  the cask in `alexxbo/homebrew-tap` with `scripts/update-cask.sh`, pushing over the `TAP_DEPLOY_KEY` deploy-key secret;
+  it skips with a notice when the secret is absent.
 - `icon/AppIcon.icon` — the app icon, an Icon Composer document drawn after the sample icon on Android's adaptive icon
   page: SVG layers for a blue gradient background (`background.svg`, hidden in the dark and tinted styles so the
   system background shows) and a foreground of the eight-point badge (`badge.svg`, `badge-shadow.svg`) and the
