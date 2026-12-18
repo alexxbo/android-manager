@@ -1,6 +1,6 @@
-# Android Manager — notes for coding agents
+# SDK Manager for Android — notes for coding agents
 
-Android Manager is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
+SDK Manager for Android is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
 that replaces the Android SDK Manager and the core of the Device Manager
 without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
 `--no-metrics --sdk=<path>`. It has no downloader of its own and does not use `sdkmanager`.
@@ -13,7 +13,21 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   `JourneyTests` run the real CLI and emulator and only when `AM_SCRATCH_ROOT` points at a scratch folder
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
-- `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
+- `scripts/build-app.sh` — builds `SDK Manager for Android.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
+  (default `0.0.0-dev`). `scripts/make-dmg.sh` packs it into `dist/` as an ULFO DMG with a `.sha256`.
+- `.github/workflows` — `ci.yml` (build, tests, DMG artifact) and `release.yml` (a `v*` tag publishes a GitHub release,
+  a pre-release when the tag has `-`; notes come from `CHANGELOG.md`). The tag is the only source of the version.
+- `icon/AppIcon.icon` — the app icon, an Icon Composer document drawn after the sample icon on Android's adaptive icon
+  page: SVG layers for a blue gradient background (`background.svg`, hidden in the dark and tinted styles so the
+  system background shows) and a foreground of the eight-point badge (`badge.svg`, `badge-shadow.svg`) and the
+  Android robot head (`android.svg`). `icon.json`'s own gradient fill ignores `orientation` and always runs top to
+  bottom, so the diagonal gradient is an SVG layer. The SVGs use Android's 108 dp layer
+  coordinates; their viewBox is the inner 72 dp that an Android launcher shows inside its mask, which macOS fills with
+  its squircle, and the foreground stays inside the 66 dp safe zone. The robot head needs the CC BY 3.0 attribution in
+  `README.md`. `build-app.sh` compiles the icon with `actool` from Xcode 26 or later into `Assets.car` and
+  `AppIcon.icns`; with an older Xcode the app builds with the generic icon. Preview a change without building:
+  `"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" "$PWD/icon/AppIcon.icon" --export-image --output-file out.png --platform macOS --rendition Default --width 1024 --height 1024 --scale 1`
+  (renditions: `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight`, `TintedDark`).
 
 Build and test: `swift build`, `swift test --skip JourneyTests`.
 
@@ -57,6 +71,9 @@ To try the recipe without touching real devices, also `export HOME=<scratch>` an
 - The Android CLI that `android` resolves to depends on `$HOME`: an existing `~/.android/bin` copy can be older (1.0)
   than the Homebrew one (1.1). The app shows the engine version. List and install output format is the same.
 - The CLI listing has no download sizes; confirm sheets say "size unknown" for installs.
+- `actool` can resolve a relative `.icon` path against a folder other than the current one and fail with "no such file":
+  pass absolute paths.
+- `ictool` writes PNGs tagged Display P3: convert them to sRGB before comparing colour values with sRGB art.
 
 ## Style
 

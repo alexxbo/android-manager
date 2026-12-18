@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "android-manager",
+    name: "sdk-manager-for-android",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "AndroidManager", targets: ["AndroidManager"]),

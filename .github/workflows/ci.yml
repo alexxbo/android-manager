@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: swift test --skip JourneyTests
+      - name: Build app
+        run: VERSION=0.0.0-dev BUILD=${{ github.run_number }} scripts/build-app.sh
+      - name: Build DMG
+        run: VERSION=0.0.0-dev scripts/make-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist/*
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg
+          path: dist
+      - name: Check the DMG checksum, signature and architectures
+        run: |
+          set -euo pipefail
+          cd dist
+          shasum -a 256 -c ./*.sha256
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mnt" ./*.dmg
+          ditto "$RUNNER_TEMP/mnt/SDK Manager for Android.app" "$RUNNER_TEMP/SDK Manager for Android.app"
+          hdiutil detach "$RUNNER_TEMP/mnt"
+          codesign --verify --deep --strict -vv "$RUNNER_TEMP/SDK Manager for Android.app"
+          lipo -archs "$RUNNER_TEMP/SDK Manager for Android.app/Contents/MacOS/AndroidManager"
+      - name: Launch
+        run: |
+          set -euo pipefail
+          AM_ANDROID_BINARY=/nonexistent HOME="$RUNNER_TEMP/home" \
+            "$RUNNER_TEMP/SDK Manager for Android.app/Contents/MacOS/AndroidManager" &
+          pid=$!
+          sleep 8
+          kill -0 "$pid" || { echo "app exited early" >&2; exit 1; }
+          kill "$pid"

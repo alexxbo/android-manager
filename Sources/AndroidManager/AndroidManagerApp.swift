@@ -16,7 +16,7 @@ struct AndroidManagerApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
-        WindowGroup("Android Manager") {
+        WindowGroup("SDK Manager for Android") {
             ContentView()
                 .environmentObject(model)
                 .preferredColorScheme(.dark)
