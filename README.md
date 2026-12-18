@@ -51,3 +51,11 @@ The app icon is drawn after the sample icon on Android's
 The Android robot is reproduced or modified from work created and shared by Google and used according to terms
 described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
 Android is a trademark of Google LLC.
+
+## Fonts
+
+The app bundles [Roboto](https://github.com/googlefonts/roboto-classic), [Roboto Mono](https://github.com/googlefonts/robotomono)
+and [Roboto Flex](https://github.com/TypeNetwork/Roboto-Flex) under the SIL Open Font License 1.1
+(`Sources/AndroidManager/Resources/Fonts/OFL.txt`, with each font's copyright line), and a subset of
+[Material Symbols](https://github.com/google/material-design-icons) under the Apache License 2.0
+(`Sources/AndroidManager/Resources/Fonts/LICENSE-Apache-2.0.txt`).

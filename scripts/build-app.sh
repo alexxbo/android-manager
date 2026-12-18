@@ -12,6 +12,12 @@ APP="SDK Manager for Android.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/AndroidManager" "$APP/Contents/MacOS/AndroidManager"
+# The fonts live in SwiftPM's resource bundle, whose layout differs between toolchains (flat or macOS-style).
+# They are copied to Contents/Resources/Fonts because the app looks there; Bundle.module is not used since codesign
+# rejects a bundle placed in the app root.
+FONTS="$(find "$BIN" -maxdepth 4 -type d -name Fonts -path "*_AndroidManager.bundle*" | head -n 1)"
+[[ -n "$FONTS" ]] || { echo "Fonts resource folder not found under $BIN" >&2; exit 1; }
+cp -R "$FONTS" "$APP/Contents/Resources/Fonts"
 # The icon is compiled from the layered SVG source in icon/AppIcon.icon. Only actool from Xcode 26 or later reads
 # .icon, so with an older Xcode the build goes on with the generic app icon instead of failing. actool can resolve a
 # relative path against a folder other than the current one, so every path it gets is absolute.

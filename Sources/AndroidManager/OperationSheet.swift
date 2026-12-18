@@ -1,61 +1,95 @@
 import AndroidManagerCore
 import SwiftUI
 
-struct OperationSheet: View {
+/// The confirm, running and finished dialog. Return runs the default button and Escape cancels, as the sheet did.
+/// Escape does nothing while a run is going: the sheet blocked it too, so a stray key never stops an install.
+struct OperationDialog: View {
     @EnvironmentObject var m: AppModel
     let op: Operation
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(op.title).font(.title2.weight(.semibold))
+        M3Dialog(symbol: heroSymbol, tone: heroTone, title: op.title, width: 640) {
             switch m.phase {
             case .confirm: confirm
             case .running: running
             case .finished(let msg, let ok): finished(msg, ok)
             }
         }
-        .padding(22)
-        .frame(width: 640)
-        .interactiveDismissDisabled()
+    }
+
+    private var heroSymbol: M3Symbol {
+        switch m.phase {
+        case .finished(_, let ok): return ok ? .checkCircle : .warning
+        default:
+            if op.danger { return .warning }
+            switch op.verb {
+            case "Start": return .play
+            case "Stop": return .stop
+            case "Delete snapshot": return .deleteSweep
+            default: return .download
+            }
+        }
+    }
+
+    private var heroTone: M3Tone {
+        switch m.phase {
+        case .finished(_, let ok): return ok ? .ok : .error
+        default: return op.danger ? .error : .primary
+        }
     }
 
     private var confirm: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             if !op.items.isEmpty {
-                List(op.items) { i in
-                    HStack {
-                        VStack(alignment: .leading) { Text(i.name); Text(i.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                        Spacer()
-                        Text(i.size.map { DiskSize.format($0) } ?? "size unknown").foregroundStyle(.secondary)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(op.items) { i in
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(i.name).font(M3Type.bodyLarge).foregroundStyle(M3.onSurface).lineLimit(1)
+                                    Text(i.detail).font(M3Type.mono(11)).foregroundStyle(M3.onSurfaceVariant).lineLimit(1).truncationMode(.middle)
+                                }
+                                Spacer()
+                                Text(i.size.map { DiskSize.format($0) } ?? "size unknown").font(M3Type.bodyMedium).foregroundStyle(M3.onSurfaceVariant)
+                            }
+                            .padding(.vertical, 8)
+                            Rectangle().fill(M3.outlineVariant).frame(height: 1)
+                        }
                     }
-                }.frame(height: min(260, CGFloat(op.items.count) * 46 + 12))
+                }
+                .frame(height: min(260, CGFloat(op.items.count) * 52 + 4))
                 let known = op.items.compactMap(\.size).reduce(0, +)
-                if known > 0 { Text("Total: \(DiskSize.format(known))").fontWeight(.medium) }
+                if known > 0 { Text("Total: \(DiskSize.format(known))").font(M3Type.titleSmall).foregroundStyle(M3.onSurface) }
             }
-            if let n = op.note { Text(n).font(.callout).foregroundStyle(.secondary) }
-            if let o = op.option { Toggle(o.label, isOn: $m.optionOn) }
-            HStack {
+            if let n = op.note { Text(n).font(M3Type.bodyMedium).foregroundStyle(M3.onSurfaceVariant).fixedSize(horizontal: false, vertical: true) }
+            if let o = op.option { Toggle(o.label, isOn: $m.optionOn).toggleStyle(M3SwitchStyle()) }
+            HStack(spacing: 8) {
                 Spacer()
-                Button("Cancel") { m.closeOperation() }.keyboardShortcut(.cancelAction)
-                Button(op.verb) { m.run() }.keyboardShortcut(.defaultAction)
-                    .tint(op.danger ? .red : .accentColor).buttonStyle(.borderedProminent)
+                Button("Cancel") { m.closeOperation() }.keyboardShortcut(.cancelAction).buttonStyle(M3ButtonStyle(kind: .text)).focusEffectDisabled()
+                Button(op.verb, role: op.danger ? .destructive : nil) { m.run() }
+                    .keyboardShortcut(.defaultAction).buttonStyle(M3ButtonStyle(kind: .filled)).focusEffectDisabled()
             }
         }
     }
 
     private var running: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack { ProgressView().controlSize(.small); Text("Running…") }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) { M3CircularProgress(size: 20); Text("Running…").font(M3Type.bodyLarge).foregroundStyle(M3.onSurface) }
+            M3WaveProgress()
             LogView()
-            HStack { Spacer(); Button("Cancel") { m.cancelRun() } }
+            HStack { Spacer(); M3Button(title: "Cancel", kind: .text) { m.cancelRun() } }
         }
     }
 
     private func finished(_ msg: String, _ ok: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(msg, systemImage: ok ? "checkmark.circle.fill" : "xmark.octagon.fill").foregroundStyle(ok ? .green : .red)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(msg).font(M3Type.bodyLarge).foregroundStyle(ok ? M3.ok : M3.error).fixedSize(horizontal: false, vertical: true)
             if !m.log.isEmpty { LogView() }
-            HStack { Spacer(); Button("Close") { m.closeOperation() }.keyboardShortcut(.defaultAction) }
+            HStack {
+                Spacer()
+                Button("Close") { m.closeOperation() }.keyboardShortcut(.defaultAction).buttonStyle(M3ButtonStyle(kind: .filled)).focusEffectDisabled()
+                Button("Dismiss") { m.closeOperation() }.keyboardShortcut(.cancelAction).opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+            }
         }
     }
 }
@@ -67,12 +101,12 @@ struct LogView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(Array(m.log.enumerated()), id: \.offset) { i, l in
-                        Text(l).font(.system(size: 11, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).id(i)
+                        Text(l).font(M3Type.mono(11)).foregroundStyle(M3.onSurface).frame(maxWidth: .infinity, alignment: .leading).id(i)
                     }
-                }.padding(8)
+                }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 200)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.35)))
+            .background(RoundedRectangle(cornerRadius: M3Radius.s).fill(M3.surfaceContainerLowest))
             .onChange(of: m.log.count) { _, c in proxy.scrollTo(c - 1) }
         }
     }

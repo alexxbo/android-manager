@@ -2,9 +2,16 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ n: Notification) { M3Fonts.register() }
+
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.regular)
-        NSApp.appearance = NSAppearance(named: .darkAqua)
+        // The window follows the macOS appearance. AM_APPEARANCE is a test hook for screenshots of the other theme.
+        switch ProcessInfo.processInfo.environment["AM_APPEARANCE"] {
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        default: break
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
@@ -17,9 +24,8 @@ struct AndroidManagerApp: App {
 
     var body: some Scene {
         WindowGroup("SDK Manager for Android") {
-            ContentView()
+            ContentView(menu: model.menu)
                 .environmentObject(model)
-                .preferredColorScheme(.dark)
                 .frame(minWidth: 960, minHeight: 640)
                 .task {
                     await model.version()
@@ -27,6 +33,7 @@ struct AndroidManagerApp: App {
                     if let dir = ProcessInfo.processInfo.environment["AM_SNAPSHOT_DIR"] { await SnapshotDriver.run(model: model, dir: dir) }
                 }
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1100, height: 760)
     }
 }
