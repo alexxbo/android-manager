@@ -1,0 +1,136 @@
+import XCTest
+@testable import AndroidManagerCore
+
+/// Journeys against the real android CLI and a real emulator. They run only when AM_SCRATCH_ROOT names a
+/// scratch folder holding `home/` and `sdk/` (the SDK has the emulator package and a system image, and
+/// home/.android/avd has the AVD medium_phone). They never touch the real SDK or the real AVD home.
+final class JourneyTests: XCTestCase {
+    private func scratch() throws -> AMEnvironment {
+        guard let root = ProcessInfo.processInfo.environment["AM_SCRATCH_ROOT"] else { throw XCTSkip("AM_SCRATCH_ROOT not set") }
+        let r = URL(fileURLWithPath: root)
+        precondition(!r.path.contains("Library/Android"), "refusing to run against a real SDK")
+        return AMEnvironment(home: r.appendingPathComponent("home").path, sdk: r.appendingPathComponent("sdk"), androidBinary: AMEnvironment.findAndroidBinary(),
+                             projectsRoot: r.appendingPathComponent("projects"), supportDir: r.appendingPathComponent("support"))
+    }
+
+    private func entry(_ path: String, _ version: String) -> CatalogEntry {
+        CatalogEntry(path: path, version: version, title: path, channel: .stable, installed: nil)
+    }
+
+    func testInstallThenRemoveInScratchSDK() async throws {
+        let env = try scratch()
+        let pkg = "extras/google/market_licensing"
+        let lines = LockedLines()
+        let ins = await ChangeRunner.run([PlannedChange(kind: .install, entry: entry(pkg, "1.0.0"))], env: env, onLine: { lines.add($0) })
+        XCTAssertEqual(ins.first?.1, .done)
+        XCTAssertTrue(lines.all.contains { $0.contains("market_licensing") }, "install output streams")
+        let found = SDKScanner.installed(sdk: env.sdk)
+        let p = try XCTUnwrap(found.first { $0.path == pkg })
+        XCTAssertEqual(p.version, "1.0.0")
+        let rem = await ChangeRunner.run([PlannedChange(kind: .remove, entry: CatalogEntry(path: pkg, version: "1.0.0", title: "", channel: .stable, installed: p))], env: env, onLine: { _ in })
+        XCTAssertEqual(rem.first?.1, .done)
+        XCTAssertNil(SDKScanner.installed(sdk: env.sdk).first { $0.path == pkg })
+    }
+
+    func testUnknownPackageIsReportedAsFailure() async throws {
+        let env = try scratch()
+        let r = await ChangeRunner.run([PlannedChange(kind: .install, entry: entry("nonexistent/foo", "1.0.0"))], env: env, onLine: { _ in })
+        guard case .failed = r.first?.1 else { return XCTFail("expected failure, got \(String(describing: r.first?.1))") }
+    }
+
+    func testCancelStopsAnInstallMidDownload() async throws {
+        let env = try scratch()
+        let change = PlannedChange(kind: .install, entry: entry("build-tools/36.0.0", "36.0.0"))
+        let t = Task { await ChangeRunner.run([change], env: env, onLine: { _ in }) }
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        t.cancel()
+        let r = await t.value
+        XCTAssertEqual(r.first?.1, .cancelled)
+        let left = await Runner.run("/bin/ps", ["-axo", "command="])
+        XCTAssertFalse(left.output.contains("--sdk=\(env.sdk.path) sdk install"), "no install process is left behind")
+    }
+
+    func testListThroughTheCLIParsesInScratchSDK() async throws {
+        let env = try scratch()
+        let r = await Runner.run(env.androidBinary, env.androidArgs(["sdk", "list", "--all", "--all-versions"]), environment: env.childEnvironment)
+        let parsed = SDKListParser.parse(r.output)
+        XCTAssertGreaterThan(parsed.available.count, 600)
+        XCTAssertTrue(parsed.installed.contains { $0.path == "emulator" })
+    }
+
+    private func avd(_ env: AMEnvironment, _ name: String) -> AVD { AVDScanner.list(env: env, running: []).first { $0.name == name }! }
+
+    private func tags(_ env: AMEnvironment, _ a: AVD) async -> [String] {
+        var out: [String] = []
+        let disks = ((try? FileManager.default.contentsOfDirectory(at: a.directory, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "qcow2" }
+        for d in disks { out += DeviceActions.snapshotTags(await Runner.run(env.qemuImg.path, ["snapshot", "-l", "-U", d.path]).output) }
+        return out
+    }
+
+    /// Start (cold), see it running, stop; Quick Boot saved a snapshot on exit; delete it; apps and data remain.
+    func testSnapshotLifecycleOnAThrowawayAVD() async throws {
+        let env = try scratch()
+        let act = DeviceActions(env: env)
+        var a = avd(env, "medium_phone")
+        try act.setAlwaysColdBoot(a, false)
+        a = avd(env, "medium_phone")
+        try await act.start(a, cold: true, headless: true)
+        let up = await RunningDetector.current()
+        XCTAssertTrue(up.contains("medium_phone"))
+        try await act.stop(a)
+        try await Task.sleep(nanoseconds: 3_000_000_000)
+        a = avd(env, "medium_phone")
+        let tagsAfterExit = await tags(env, a)
+        XCTAssertTrue(tagsAfterExit.contains("default_boot"), "stopping a normal AVD saves a Quick Boot snapshot")
+        XCTAssertTrue(a.hasQuickBootSnapshot)
+        let userdata = a.directory.appendingPathComponent("userdata-qemu.img.qcow2")
+        let sizeBefore = DiskSize.allocated(userdata)
+        let res = try await act.deleteQuickBootSnapshot(a)
+        a = avd(env, "medium_phone")
+        let tagsLeft = await tags(env, a)
+        XCTAssertEqual(tagsLeft, [])
+        XCTAssertFalse(a.hasQuickBootSnapshot)
+        XCTAssertGreaterThan(res.freedBytes, 0)
+        XCTAssertTrue(res.removedDirectory)
+        XCTAssertLessThanOrEqual(DiskSize.allocated(userdata), sizeBefore)
+        let info = await Runner.run(env.qemuImg.path, ["info", "--output=json", "-U", userdata.path])
+        XCTAssertTrue(info.output.contains("\"backing-filename\": \"userdata-qemu.img\""), "backing file is kept")
+    }
+
+    /// The setting the app offers as "Always cold boot": with forceColdBoot=yes the stop leaves no snapshot.
+    func testAlwaysColdBootLeavesNoSnapshotOnExit() async throws {
+        let env = try scratch()
+        let act = DeviceActions(env: env)
+        var a = avd(env, "medium_phone")
+        if a.hasQuickBootSnapshot { _ = try await act.deleteQuickBootSnapshot(a) }
+        try act.setAlwaysColdBoot(a, true)
+        a = avd(env, "medium_phone")
+        XCTAssertTrue(a.alwaysColdBoot)
+        try await act.start(a, cold: false, headless: true)
+        try await act.stop(a)
+        try await Task.sleep(nanoseconds: 3_000_000_000)
+        a = avd(env, "medium_phone")
+        let t = await tags(env, a)
+        XCTAssertEqual(t, [])
+        XCTAssertFalse(a.hasQuickBootSnapshot)
+        try act.setAlwaysColdBoot(a, false)
+    }
+
+    func testDeleteAThrowawayCloneThroughTheCLI() async throws {
+        let env = try scratch()
+        let src = avd(env, "medium_phone")
+        let name = "journey_clone"
+        let dir = env.avdHome.appendingPathComponent(name + ".avd")
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: src.directory.appendingPathComponent("config.ini"), to: dir.appendingPathComponent("config.ini"))
+        try "avd.ini.encoding=UTF-8\npath=\(dir.path)\npath.rel=avd/\(name).avd\ntarget=android-36\n".write(to: env.avdHome.appendingPathComponent(name + ".ini"), atomically: true, encoding: .utf8)
+        let clone = avd(env, name)
+        let listed = await Runner.run(env.androidBinary, env.androidArgs(["emulator", "list"]), environment: env.childEnvironment)
+        XCTAssertTrue(listed.output.contains(name))
+        try await DeviceActions(env: env).delete(clone)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: env.avdHome.appendingPathComponent(name + ".ini").path))
+        XCTAssertNotNil(AVDScanner.list(env: env, running: []).first { $0.name == "medium_phone" }, "other AVDs stay")
+    }
+}

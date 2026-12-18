@@ -1,0 +1,2 @@
+...l.google.com/android/repository/platform-tools_r37.0.3-darwin.zip [##########] 100% (  15.8 MB/  15.8 MB) ETA: ----- 
+Unzipping platform-tools... [###################################################] 100% (  38.4 MB/  38.4 MB) ETA: ----- 

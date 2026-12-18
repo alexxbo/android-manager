@@ -1,0 +1,16 @@
+# Android Manager
+
+A small native Mac app (SwiftUI, macOS 14+) that manages the Android SDK and emulator devices without
+opening an IDE: SDK Platforms, SDK Tools, update channels, devices (start, cold boot, stop, delete,
+delete Quick Boot snapshot, wipe data, show in Finder) and a Disk tab with sizes and unused packages.
+
+It uses Google's Android CLI (`brew install android-cli`) as its engine. The default SDK is `~/Library/Android/sdk`
+and can be changed in the app.
+
+```sh
+scripts/build-app.sh                 # builds "Android Manager.app" (ad-hoc signed)
+swift test --skip JourneyTests       # unit tests
+```
+
+Journey tests use the real CLI and an emulator in a scratch folder: set `AM_SCRATCH_ROOT` to a folder
+containing `home/` and `sdk/`. See `AGENTS.md` for details and the device creation recipe.

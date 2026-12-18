@@ -1,0 +1,264 @@
+import AppKit
+import AndroidManagerCore
+import SwiftUI
+
+struct OperationItem: Identifiable {
+    let id = UUID()
+    let name: String
+    let detail: String
+    let size: Int64?
+}
+
+/// One confirmed unit of work: what the confirm sheet lists, and what runs afterwards, streamed.
+struct Operation: Identifiable {
+    let id = UUID()
+    let title: String
+    let verb: String
+    let items: [OperationItem]
+    let note: String?
+    let danger: Bool
+    /// Offered next to the confirm button, such as "Always cold boot" after a snapshot delete.
+    let option: OperationOption?
+    let work: @Sendable (_ log: @escaping @Sendable (String) -> Void, _ optionOn: Bool) async throws -> String
+}
+
+struct OperationOption {
+    let label: String
+    let initial: Bool
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    enum Phase { case confirm, running, finished(String, Bool) }
+
+    @Published var env: AMEnvironment
+    @Published var sdkPathText: String
+    @Published var editingSDK = false
+    @Published var installed: [InstalledPackage] = []
+    @Published var available: [ListedPackage] = []
+    @Published var availableDate: Date?
+    @Published var avds: [AVD] = []
+    @Published var scan: ScanResult?
+    @Published var loadingSDK = false
+    @Published var loadingList = false
+    @Published var scanning = false
+    @Published var measuring = false
+    @Published var statusMessage: String?
+    @Published var filter = Catalog.Filter()
+    @Published var pending: [String: Bool] = [:]
+    @Published var pendingUpdates: Set<String> = []
+    @Published var operation: Operation?
+    @Published var phase: Phase = .confirm
+    @Published var log: [String] = []
+    @Published var optionOn = false
+    @Published var engineVersion = ""
+    @Published var tab: MainTab = .platforms
+    private var task: Task<Void, Never>?
+
+    var catalog: [CatalogEntry] { Catalog.build(available: available, installed: installed) }
+    var busy: Bool { operation != nil || loadingList || scanning || measuring }
+    var emulatorInstalled: Bool { DeviceActions(env: env).emulatorInstalled }
+
+    init(env: AMEnvironment = .current()) {
+        self.env = env
+        sdkPathText = env.sdk.path
+        scan = ScanStore(supportDir: env.supportDir).load()
+        loadCachedList()
+    }
+
+    private var listCache: URL { env.supportDir.appendingPathComponent("available-packages.txt") }
+
+    private func loadCachedList() {
+        guard let text = try? String(contentsOf: listCache, encoding: .utf8) else { return }
+        available = SDKListParser.parse(text).available
+        availableDate = (try? FileManager.default.attributesOfItem(atPath: listCache.path)[.modificationDate]) as? Date
+    }
+
+    /// Reads only the disk: package.xml files, AVD folders and the process table. It never runs the CLI,
+    /// because even `android sdk list` writes into the SDK folder.
+    func reload() async {
+        loadingSDK = true
+        let env = self.env
+        let (pk, running) = await (Task.detached { SDKScanner.installed(sdk: env.sdk) }.value, RunningDetector.current())
+        installed = pk
+        avds = await Task.detached { AVDScanner.list(env: env, running: running) }.value
+        loadingSDK = false
+        let act = DeviceActions(env: env)
+        for i in avds.indices where !avds[i].running {
+            let has = await act.hasQuickBootSnapshot(avds[i])
+            if i < avds.count { avds[i].hasQuickBootSnapshot = has }
+        }
+    }
+
+    func refreshRunning() async {
+        let running = await RunningDetector.current()
+        for i in avds.indices { avds[i].running = running.contains(avds[i].name) }
+    }
+
+    func version() async {
+        let r = await Runner.run(env.androidBinary, ["-V"], environment: env.childEnvironment)
+        engineVersion = r.output.split(whereSeparator: \.isNewline).last.map(String.init) ?? "unknown"
+    }
+
+    func fetchAvailable() {
+        guard !busy else { return }
+        loadingList = true
+        statusMessage = nil
+        let env = self.env
+        Task {
+            let r = await Runner.run(env.androidBinary, env.androidArgs(["sdk", "list", "--all", "--all-versions"]), environment: env.childEnvironment)
+            let parsed = SDKListParser.parse(r.output)
+            if r.exitCode == 0, !parsed.available.isEmpty {
+                try? FileManager.default.createDirectory(at: env.supportDir, withIntermediateDirectories: true)
+                try? r.output.write(to: listCache, atomically: true, encoding: .utf8)
+                available = parsed.available
+                availableDate = Date()
+            } else {
+                statusMessage = "Could not load the package list: " + (r.output.split(whereSeparator: \.isNewline).last.map(String.init) ?? "no output")
+            }
+            loadingList = false
+        }
+    }
+
+    func applySDKPath() {
+        var saved = SavedSettings.load(supportDir: env.supportDir)
+        saved.sdkPath = sdkPathText
+        try? saved.save(supportDir: env.supportDir)
+        env.sdk = URL(fileURLWithPath: sdkPathText)
+        editingSDK = false
+        pending = [:]
+        Task { await reload() }
+    }
+
+    func browseSDK() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true
+        p.canChooseFiles = false
+        p.canCreateDirectories = true
+        if p.runModal() == .OK, let u = p.url { sdkPathText = u.path }
+    }
+
+    // MARK: SDK changes
+
+    func desired(_ e: CatalogEntry) -> Bool { pending[e.id] ?? e.isInstalled }
+
+    func toggle(_ e: CatalogEntry) {
+        let want = !desired(e)
+        if want == e.isInstalled { pending[e.id] = nil } else { pending[e.id] = want }
+    }
+
+    var plannedChanges: [PlannedChange] {
+        let all = catalog
+        var out: [PlannedChange] = []
+        for e in all {
+            if let want = pending[e.id], want != e.isInstalled { out.append(PlannedChange(kind: want ? .install : .remove, entry: e)) }
+            else if pendingUpdates.contains(e.id) { out.append(PlannedChange(kind: .update, entry: e)) }
+        }
+        return out.sorted { ($0.kind == .remove ? 0 : 1) < ($1.kind == .remove ? 0 : 1) }
+    }
+
+    func reviewChanges() { reviewChanges(plannedChanges) }
+
+    func reviewChanges(_ changes: [PlannedChange]) {
+        guard !changes.isEmpty, !busy else { return }
+        let env = self.env
+        let items = changes.map { c in
+            OperationItem(name: c.entry.title.isEmpty ? c.entry.path : c.entry.title,
+                          detail: "\(c.kind.rawValue.capitalized) · \(c.entry.path) · \(c.entry.version)", size: c.knownSize)
+        }
+        let removing = changes.contains { $0.kind == .remove }
+        let note = changes.contains { $0.kind != .remove }
+            ? "Download sizes are not part of the CLI's listing; the CLI shows each one while it downloads."
+            : nil
+        begin(Operation(title: "Confirm SDK changes", verb: "Apply", items: items, note: note, danger: removing, option: nil) { log, _ in
+            let results = await ChangeRunner.run(changes, env: env, onLine: log)
+            if let bad = results.first(where: { $0.1 != .done }) {
+                switch bad.1 {
+                case .cancelled: throw OperationFailure("Cancelled. Changes already finished were kept.")
+                case .failed(let m): throw OperationFailure(m)
+                default: break
+                }
+            }
+            return "\(results.count) change(s) applied."
+        })
+    }
+
+    func removePackages(_ pkgs: [InstalledPackage]) {
+        let changes = pkgs.map { p in
+            PlannedChange(kind: .remove, entry: CatalogEntry(path: p.path, version: p.version, title: p.displayName, channel: .stable, installed: p))
+        }
+        reviewChanges(changes)
+    }
+
+    func installEmulator() {
+        guard let e = catalog.first(where: { $0.path == "emulator" && $0.channel == .stable && !$0.isInstalled }) else {
+            statusMessage = "Load the package list first (SDK Tools tab), then install the Android Emulator."
+            return
+        }
+        reviewChanges([PlannedChange(kind: .install, entry: e)])
+    }
+
+    // MARK: Operation flow
+
+    func begin(_ op: Operation) {
+        operation = op
+        phase = .confirm
+        log = []
+        optionOn = op.option?.initial ?? false
+    }
+
+    func run() {
+        guard let op = operation else { return }
+        phase = .running
+        let on = optionOn
+        task = Task {
+            let box = LogBox()
+            let flush = Task { @MainActor in
+                while !Task.isCancelled {
+                    self.log = box.lines
+                    try? await Task.sleep(nanoseconds: 150_000_000)
+                }
+            }
+            do {
+                let msg = try await op.work({ box.add($0) }, on)
+                flush.cancel()
+                log = box.lines
+                phase = .finished(msg, true)
+            } catch {
+                flush.cancel()
+                log = box.lines
+                phase = .finished((error as? OperationFailure)?.message ?? error.localizedDescription, false)
+            }
+        }
+    }
+
+    func cancelRun() { task?.cancel() }
+
+    func closeOperation() {
+        operation = nil
+        pending = [:]
+        pendingUpdates = []
+        Task { await reload() }
+    }
+
+    func checkProjects() {
+        guard !busy else { return }
+        scanning = true
+        let root = env.projectsRoot, store = ScanStore(supportDir: env.supportDir)
+        Task {
+            let result = await Task.detached { ProjectScanner.scan(root: root) }.value
+            try? store.save(result)
+            scan = result
+            scanning = false
+        }
+    }
+}
+
+struct OperationFailure: Error { let message: String; init(_ m: String) { message = m } }
+
+final class LogBox: @unchecked Sendable {
+    private let l = NSLock()
+    private var v: [String] = []
+    func add(_ s: String) { l.lock(); v.append(s); if v.count > 400 { v.removeFirst(v.count - 400) }; l.unlock() }
+    var lines: [String] { l.lock(); defer { l.unlock() }; return v }
+}

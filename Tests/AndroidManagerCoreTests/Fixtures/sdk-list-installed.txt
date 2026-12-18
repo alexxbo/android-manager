@@ -1,0 +1,2 @@
+Installed packages:
+  platform-tools         37.0.3     Android SDK Platform-Tools

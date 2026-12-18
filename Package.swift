@@ -1,0 +1,20 @@
+// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+    name: "android-manager",
+    platforms: [.macOS(.v14)],
+    products: [
+        .executable(name: "AndroidManager", targets: ["AndroidManager"]),
+        .library(name: "AndroidManagerCore", targets: ["AndroidManagerCore"]),
+    ],
+    targets: [
+        .target(name: "AndroidManagerCore"),
+        .executableTarget(name: "AndroidManager", dependencies: ["AndroidManagerCore"]),
+        .testTarget(
+            name: "AndroidManagerCoreTests",
+            dependencies: ["AndroidManagerCore"],
+            resources: [.copy("Fixtures")]
+        ),
+    ]
+)

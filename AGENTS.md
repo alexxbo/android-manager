@@ -1,0 +1,62 @@
+# Android Manager — notes for coding agents
+
+Android Manager is a native SwiftUI Mac app (macOS 14+, dark theme, English UI)
+that replaces the Android SDK Manager and the core of the Device Manager
+without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
+`--no-metrics --sdk=<path>`. It has no downloader of its own and does not use `sdkmanager`.
+
+## Layout
+
+- `Sources/AndroidManagerCore` — parsers, catalog, change runner, device actions, project scanner (no UI).
+- `Sources/AndroidManager` — SwiftUI app.
+- `Tests/AndroidManagerCoreTests` — unit tests on real CLI output, `package.xml` and AVD ini files.
+  `JourneyTests` run the real CLI and emulator and only when `AM_SCRATCH_ROOT` points at a scratch folder
+  holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
+- `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
+- `scripts/build-app.sh` — builds `Android Manager.app` (ad-hoc signature only).
+
+Build and test: `swift build`, `swift test --skip JourneyTests`.
+
+## Rules
+
+- Never run `android sdk list`, `install` or `update` against a real SDK in tests: they write `.sdk/` and licenses
+  into the SDK folder. Use a scratch SDK and a scratch `HOME`.
+- The CLI ignores `ANDROID_AVD_HOME` and always uses `$HOME/.android/avd`, so a scratch `HOME` redirects it.
+- `avdmanager` is a JVM tool and ignores `$HOME`: set `ANDROID_AVD_HOME` too, or it writes into the real AVD folder.
+- Never call `android sdk update` without a package: it updates everything.
+- Running AVDs are detected from the process table, not from `multiinstance.lock` (it stays after exit).
+
+## Recipe: create a device (the app does not create devices)
+
+Tested with Android CLI 1.1, JDK 17 and `cmdline-tools/latest`:
+
+```sh
+SDK=~/Library/Android/sdk
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home   # any JDK 17
+export ANDROID_SDK_ROOT="$SDK"
+# 1. Command-line tools (provides avdmanager) and the system image, through the CLI
+android --no-metrics --sdk="$SDK" sdk install cmdline-tools/latest
+android --no-metrics --sdk="$SDK" sdk install system-images/android-36/google_apis_playstore/arm64-v8a
+# 2. Create the AVD. Pick a profile with: avdmanager list device -c
+echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd \
+  -n Pixel_7_API_36 -k "system-images;android-36;google_apis_playstore;arm64-v8a" -d pixel_7
+# 3. Check: the device shows up in the app, or
+android --no-metrics --sdk="$SDK" emulator list
+```
+
+To try the recipe without touching real devices, also `export HOME=<scratch>` and
+`ANDROID_AVD_HOME=<scratch>/.android/avd`. `echo no` answers the prompt about a custom hardware profile.
+
+## Findings the app relies on
+
+- Quick Boot saves `default_boot` into each `*.qcow2` file and `snapshots/default_boot` on every stop. `--cold` only skips loading.
+  `fastboot.forceColdBoot=yes` in `config.ini` stops both loading and saving; the app's "Always cold boot" sets it.
+- `qemu-img snapshot -d default_boot` frees clusters but the qcow2 file does not shrink; the app then compacts it with
+  `qemu-img convert` keeping the backing file, verifies with `qemu-img compare`, and swaps it in only if smaller.
+- The Android CLI that `android` resolves to depends on `$HOME`: an existing `~/.android/bin` copy can be older (1.0)
+  than the Homebrew one (1.1). The app shows the engine version. List and install output format is the same.
+- The CLI listing has no download sizes; confirm sheets say "size unknown" for installs.
+
+## Style
+
+UI strings in English. Code comments only record decisions. No keys, tokens or personal paths in code or history.
