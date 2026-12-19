@@ -29,7 +29,8 @@
   with platforms and system images grouped by API level.
 - **Devices.** Start, cold boot or stop an emulator, wipe its data, delete its Quick Boot snapshot, delete it or show
   it in Finder.
-- **Disk.** See how much space packages and devices take, and which packages none of your projects use.
+- **Disk cleanup.** See how much space packages and devices take, and
+  [find the packages none of your projects use](#find-what-you-can-remove) so you can remove them.
 - **Native.** A small SwiftUI app in Material Design 3 that follows the macOS light or dark appearance.
 - **No downloader of its own.** It drives Google's Android CLI, the same `android` command you can run yourself.
 
@@ -43,14 +44,28 @@
     <td align="center">Device actions</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/disk-light.png" alt="Disk tab in light mode: space taken by SDK packages and devices, and the list of packages and devices by size"></td>
-    <td width="50%"><img src="docs/images/confirm-changes-dark.png" alt="Confirm SDK changes dialog in dark mode: one package to remove and one to install, with Cancel and Apply"></td>
+    <td colspan="2" align="center"><img width="50%" src="docs/images/confirm-changes-dark.png" alt="Confirm SDK changes dialog in dark mode: one package to remove and one to install, with Cancel and Apply"></td>
   </tr>
   <tr>
-    <td align="center">Disk</td>
-    <td align="center">Confirm before any change</td>
+    <td colspan="2" align="center">Confirm before any change</td>
   </tr>
 </table>
+
+## Find what you can remove
+
+The Disk tab lists every SDK package and device by the space it takes. Press **Check projects** and the app reads the
+Gradle files in your projects folder: `compileSdk`, `buildToolsVersion` and `ndkVersion`, in build scripts, version
+catalogs and properties files. Each platform, build-tools version and NDK that no project names is marked
+**not found in projects**, and packages the SDK has retired are marked **obsolete**. Select the ones you do not need,
+press **Remove selected packages…**, and the app lists what it will remove and asks before it changes anything.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/disk-dark.png">
+  <img src="docs/images/disk-light.png" alt="Disk tab after Check projects: an NDK, a build-tools version and a platform marked not found in projects and selected, the old SDK Tools marked obsolete, and the Remove selected packages button enabled">
+</picture>
+
+The scan reads only the folder you choose, runs when you press the button and stays on your Mac. A mark is a hint:
+a project outside that folder, or another tool, can still need the package.
 
 ## Requirements
 
