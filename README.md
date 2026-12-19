@@ -52,8 +52,8 @@
 The Disk tab lists every SDK package and device by the space it takes. Press **Check projects** and the app reads the
 Gradle files in your projects folder: `compileSdk`, `buildToolsVersion` and `ndkVersion`, in build scripts, version
 catalogs and properties files. Each platform, build-tools version and NDK that no project names is marked
-**not found in projects**, and packages the SDK has retired are marked **obsolete**. Select the ones you do not need
-and press **Remove selected packages…**. The app lists what it will remove and asks before it changes anything.
+**not found in projects**, and packages the SDK has retired are marked **obsolete**. Select the ones you do not need,
+press **Remove selected packages…**, and the app lists what it will remove and asks before it changes anything.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/disk-dark.png">
