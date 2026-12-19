@@ -30,6 +30,7 @@ struct AndroidManagerApp: App {
                 .task {
                     model.showStarCardIfDue()
                     await model.version()
+                    await model.checkForUpdate()
                     await model.reload()
                     if let dir = ProcessInfo.processInfo.environment["AM_SNAPSHOT_DIR"] { await SnapshotDriver.run(model: model, dir: dir) }
                 }
