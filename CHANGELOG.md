@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The navigation rail lists Platforms, Devices, Tools, Disk and Sites, so Devices sits second and Sites last.
+
 ## [1.0.0-alpha.2] - 2026-12-18
 
 ### Added
