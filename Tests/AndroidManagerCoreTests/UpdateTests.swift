@@ -134,6 +134,13 @@ final class InstallDetectorTests: XCTestCase {
         XCTAssertEqual(InstallDetector.detect(bundlePath: "/Users/demo/Downloads/SDK Manager for Android.app", prefixes: [p]), .dmg)
     }
 
+    /// Finder's "Keep Both" copy beside the brew-installed app sits in the same appdir but is not the cask's app.
+    func testAnotherAppInTheSameAppdirIsDMG() throws {
+        let p = try prefix()
+        XCTAssertEqual(InstallDetector.detect(bundlePath: "/Applications/SDK Manager for Android 2.app", prefixes: [p]), .dmg)
+        XCTAssertEqual(InstallDetector.detect(bundlePath: app, prefixes: [p]), .tap(brew: p + "/bin/brew"))
+    }
+
     func testReceiptWithoutABrewExecutableIsDMG() throws {
         XCTAssertEqual(InstallDetector.detect(bundlePath: app, prefixes: [try prefix(brew: false)]), .dmg)
     }

@@ -141,7 +141,8 @@ public enum InstallDetector {
     public static let prefixes = ["/opt/homebrew", "/usr/local"]
 
     /// A tap install has a Homebrew receipt for this cask whose source tap matches, and the running bundle is the one
-    /// the cask placed (its appdir). A copy dragged somewhere else, or built locally, is not upgraded by brew.
+    /// the cask placed: its file name is an app the receipt lists, in the cask's appdir. A copy dragged somewhere else,
+    /// built locally, or kept beside the installed one ("... 2.app") is not what brew upgrades.
     public static func detect(bundlePath: String, cask: BrewCask = .release, prefixes: [String] = prefixes) -> InstallKind {
         let fm = FileManager.default
         for prefix in prefixes {
@@ -153,12 +154,19 @@ public enum InstallDetector {
             let config = (try? Data(contentsOf: meta.appendingPathComponent("config.json"))).flatMap { try? JSONDecoder().decode(CaskConfig.self, from: $0) }
             let appdir = config?.explicit?.appdir ?? config?.default?.appdir ?? "/Applications"
             let bundle = URL(fileURLWithPath: bundlePath).resolvingSymlinksInPath()
+            guard receipt.appNames.contains(bundle.lastPathComponent) else { continue }
             if URL(fileURLWithPath: appdir).resolvingSymlinksInPath().path == bundle.deletingLastPathComponent().path { return .tap(brew: brew) }
         }
         return .dmg
     }
 
-    private struct Receipt: Decodable { struct Source: Decodable { let tap: String? }; let source: Source? }
+    private struct Receipt: Decodable {
+        struct Source: Decodable { let tap: String? }
+        struct Artifact: Decodable { let app: [String]? }
+        let source: Source?
+        let uninstall_artifacts: [Artifact]?
+        var appNames: [String] { (uninstall_artifacts ?? []).flatMap { $0.app ?? [] } }
+    }
     private struct CaskConfig: Decodable {
         struct Dirs: Decodable { let appdir: String? }
         let `default`: Dirs?
