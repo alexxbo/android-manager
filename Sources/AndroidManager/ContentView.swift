@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 enum MainTab: String, CaseIterable, Identifiable {
-    case platforms = "SDK Platforms", tools = "SDK Tools", sites = "SDK Update Sites", devices = "Devices", disk = "Disk"
+    case platforms = "SDK Platforms", devices = "Devices", tools = "SDK Tools", disk = "Disk", sites = "SDK Update Sites"
     var id: String { rawValue }
 
     /// The rail shows the short name; VoiceOver and the page headline use the full one.
