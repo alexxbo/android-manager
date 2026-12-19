@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
 
 - The navigation rail lists Platforms, Devices, Tools, Disk and Sites, so Devices sits second and Sites last.
 
+### Added
+
+- The app version at the bottom of the navigation rail. Once a day the app checks the GitHub releases and shows an
+  **Update** item when a newer version exists. With a Homebrew install, **Update and restart** upgrades the cask,
+  clears the quarantine mark and reopens the app; with a DMG install, **Download** opens the release page.
+
 ## [1.0.0-alpha.2] - 2026-12-18
 
 ### Added

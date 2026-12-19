@@ -19,6 +19,10 @@ struct Operation: Identifiable {
     let danger: Bool
     /// Offered next to the confirm button, such as "Always cold boot" after a snapshot delete.
     let option: OperationOption?
+    /// False for a run that must not be cut halfway, such as Homebrew replacing the app's own bundle.
+    var cancellable = true
+    /// Runs on the main actor once the work has finished without an error.
+    var afterSuccess: (@MainActor () -> Void)?
     let work: @Sendable (_ log: @escaping @Sendable (String) -> Void, _ optionOn: Bool) async throws -> String
 }
 
@@ -54,6 +58,9 @@ final class AppModel: ObservableObject {
     @Published var engineVersion = ""
     @Published var tab: MainTab = .platforms
     @Published var starCardVisible = false
+    @Published var installKind: InstallKind = .dmg
+    @Published var availableUpdate: Release?
+    @Published var updateDialog = false
     let menu = M3MenuState()
     /// AM_DEFAULTS_SUITE points a screenshot run at a scratch defaults domain: a scratch HOME does not redirect UserDefaults.
     private let defaults = ProcessInfo.processInfo.environment["AM_DEFAULTS_SUITE"].flatMap { UserDefaults(suiteName: $0) } ?? .standard
@@ -229,6 +236,7 @@ final class AppModel: ObservableObject {
                 log = box.lines
                 phase = .finished(msg, true)
                 defaults.set(defaults.integer(forKey: Self.successesKey) + 1, forKey: Self.successesKey)
+                op.afterSuccess?()
             } catch {
                 flush.cancel()
                 log = box.lines

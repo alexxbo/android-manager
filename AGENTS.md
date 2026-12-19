@@ -48,6 +48,11 @@ Build and test: `swift build`, `swift test --skip JourneyTests`.
   lands in the real preferences folder. The `star`, `star-no` and `star-yes` AM_SHOTS steps show the star card and answer it without or with opening the repository; `star-link` presses the rail link.
 - The CLI ignores `ANDROID_AVD_HOME` and always uses `$HOME/.android/avd`, so a scratch `HOME` redirects it.
 - `avdmanager` is a JVM tool and ignores `$HOME`: set `ANDROID_AVD_HOME` too, or it writes into the real AVD folder.
+- Update check test hooks: `AM_RELEASES_URL=<url>` (a `file://` URL works) replaces the GitHub releases endpoint and
+  `AM_CASK=<owner>/<tap>/<token>` replaces `alexxbo/tap/sdk-manager-for-android`, so a scratch tap can be upgraded.
+  `update-check.json` in the support folder holds the last check; delete it to ask again before 24 hours pass.
+- After `brew upgrade` the new bundle is quarantined again, and clearing it works on a bundle that was never launched
+  quarantined; on one that was, macOS answered "Operation not permitted". `open` passes the caller's environment on.
 - `AM_ANDROID_BINARY=<path>` replaces the CLI lookup (to show the missing-CLI banner without touching the install).
 - Never call `android sdk update` without a package: it updates everything.
 - Running AVDs are detected from the process table, not from `multiinstance.lock` (it stays after exit).

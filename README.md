@@ -100,6 +100,18 @@ Or by hand:
 
 Each release has a `.sha256` file to check the download: `shasum -a 256 -c SDK-Manager-for-Android-<version>.dmg.sha256`.
 
+### Updates
+
+The version is at the bottom of the navigation rail. Once a day the app asks GitHub for the list of releases (one
+request to `api.github.com`, no sign-in; the request carries the app version, and GitHub sees your IP address, as for any
+web request); when a newer version exists, an
+**Update** item appears above the version. A pre-release install is offered pre-releases, a stable install only
+stable releases.
+
+- Installed with Homebrew: **Update and restart** runs `brew update` and `brew upgrade --cask alexxbo/tap/sdk-manager-for-android`,
+  clears the quarantine mark from the new copy so macOS does not ask for **Open Anyway** again, and opens the new version.
+- Installed from the DMG: **Download** opens the release page. The new copy needs **Open Anyway** once more.
+
 ## Support
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/O8E62CO6K8)

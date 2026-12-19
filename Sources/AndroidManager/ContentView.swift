@@ -32,7 +32,7 @@ struct ContentView: View {
     @EnvironmentObject var m: AppModel
     @ObservedObject var menu: M3MenuState
 
-    private var modal: Bool { m.operation != nil || menu.presented != nil }
+    private var modal: Bool { m.operation != nil || menu.presented != nil || m.updateDialog }
 
     var body: some View {
         GeometryReader { geo in
@@ -57,6 +57,7 @@ struct ContentView: View {
                 if let p = menu.presented {
                     M3MenuOverlay(state: menu, presented: p, rootSize: geo.size)
                 }
+                if m.updateDialog { UpdateDialog() }
                 if let op = m.operation {
                     OperationDialog(op: op)
                 }
@@ -180,6 +181,7 @@ struct NavigationRail: View {
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
             Spacer()
+            if let u = m.availableUpdate { updateItem(u) }
             Button { m.openStarPage() } label: {
                 VStack(spacing: 4) {
                     StarShape().stroke(M3.onSurfaceVariant, style: StrokeStyle(lineWidth: 2, lineJoin: .round)).frame(width: 22, height: 22).frame(width: 56, height: 32)
@@ -191,9 +193,28 @@ struct NavigationRail: View {
             .buttonStyle(RailItemStyle()).focusEffectDisabled()
             .accessibilityLabel("Star on GitHub")
             .help("Open the project on GitHub")
-            .padding(.bottom, 16)
+            .padding(.bottom, 8)
+            Text(m.appVersionLabel).font(M3Type.roboto(11, 500)).foregroundStyle(M3.onSurfaceVariant)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 4).padding(.bottom, 16)
+                .accessibilityLabel("Version \(m.appVersionLabel.hasPrefix("v") ? String(m.appVersionLabel.dropFirst()) : m.appVersionLabel)")
         }
         .frame(width: 88)
+    }
+
+    /// Looks like a tab, but opens the update dialog. The dot marks it as something new.
+    private func updateItem(_ release: Release) -> some View {
+        Button { m.updateDialog = true } label: {
+            VStack(spacing: 4) {
+                M3Icon(.upgrade, size: 24).foregroundStyle(M3.onTertiaryContainer)
+                    .frame(width: 56, height: 32)
+                    .background(Capsule().fill(M3.tertiaryContainer))
+                    .overlay(alignment: .topTrailing) { Circle().fill(M3.error).frame(width: 6, height: 6).offset(x: -6, y: 4) }
+                Text("Update").font(M3Type.labelMedium).foregroundStyle(M3.onSurfaceVariant)
+            }
+            .frame(width: 80).contentShape(Rectangle())
+        }
+        .buttonStyle(RailItemStyle()).focusEffectDisabled()
+        .accessibilityLabel("Update available: version \(release.version?.description ?? release.tag)")
     }
 
     private struct RailItemStyle: ButtonStyle {

@@ -1,0 +1,51 @@
+{
+  "homebrew_version": "7.0.21",
+  "loaded_from_api": false,
+  "loaded_from_internal_api": false,
+  "uninstall_flight_blocks": false,
+  "installed_on_request": true,
+  "time": 1797629966,
+  "runtime_dependencies": {
+    "cask": [
+      {
+        "full_name": "android-cli",
+        "version": "1.1.17205650",
+        "declared_directly": true
+      }
+    ]
+  },
+  "source": {
+    "tap": "alexxbo/tap",
+    "tap_git_head": "e9d5627da54d2aa2fade5f094e9c264217180b69",
+    "version": "1.0.0-alpha.2",
+    "path": "/opt/homebrew/Library/Taps/alexxbo/homebrew-tap/Casks/sdk-manager-for-android.rb"
+  },
+  "arch": "arm64",
+  "uninstall_artifacts": [
+    {
+      "app": [
+        "SDK Manager for Android.app"
+      ]
+    },
+    {
+      "zap": [
+        {
+          "trash": [
+            "~/Library/Application Support/AndroidManager",
+            "~/Library/Caches/io.github.alexxbo.sdk-manager-for-android",
+            "~/Library/Preferences/io.github.alexxbo.sdk-manager-for-android.plist",
+            "~/Library/Saved Application State/io.github.alexxbo.sdk-manager-for-android.savedState"
+          ]
+        }
+      ]
+    }
+  ],
+  "built_on": {
+    "os": "Macintosh",
+    "os_version": "macOS 27.2",
+    "cpu_family": "arm_lobos",
+    "xcode": "27.2",
+    "clt": "27.2.0.0.1792721180",
+    "preferred_perl": "5.34"
+  }
+}

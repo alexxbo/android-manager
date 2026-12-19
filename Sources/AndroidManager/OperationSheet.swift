@@ -26,6 +26,7 @@ struct OperationDialog: View {
             case "Start": return .play
             case "Stop": return .stop
             case "Delete snapshot": return .deleteSweep
+            case "Update and restart": return .upgrade
             default: return .download
             }
         }
@@ -77,7 +78,7 @@ struct OperationDialog: View {
             HStack(spacing: 12) { M3CircularProgress(size: 20); Text("Running…").font(M3Type.bodyLarge).foregroundStyle(M3.onSurface) }
             M3WaveProgress()
             LogView()
-            HStack { Spacer(); M3Button(title: "Cancel", kind: .text) { m.cancelRun() } }
+            if op.cancellable { HStack { Spacer(); M3Button(title: "Cancel", kind: .text) { m.cancelRun() } } }
         }
     }
 

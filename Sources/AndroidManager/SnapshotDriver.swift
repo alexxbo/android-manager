@@ -42,6 +42,9 @@ enum SnapshotDriver {
             case "appearance": NSApp.appearance = NSAppearance(named: arg == "light" ? .aqua : .darkAqua)
             case "more": if let a = avd(arg) { m.menu.triggers["more:\(a.name)"]?() }
             case "closemenu": m.menu.close()
+            case "updatedialog": m.updateDialog = true
+            case "closeupdate": m.updateDialog = false
+            case "updaterun": m.updateAndRestart()
             case "expand": m.tab = .tools
             case "run": m.run()
             case "slow":
@@ -71,7 +74,7 @@ enum SnapshotDriver {
             if ["key", "state", "slow", "run", "close"].contains(verb) || verb.hasPrefix("confirm") {
                 print("STATE after \(s): operation=\(m.operation?.title ?? "none") phase=\(m.phase) menuOpen=\(m.menu.presented != nil)")
             }
-            if !["nodetails", "beta", "close", "run", "reload", "appearance", "closemenu", "key", "state"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
+            if !["nodetails", "beta", "close", "run", "reload", "appearance", "closemenu", "closeupdate", "key", "state"].contains(verb) { counter += 1; capture(name: String(format: "%02d-", counter) + s.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "_"), dir: dir) }
         }
         if ProcessInfo.processInfo.environment["AM_SNAPSHOT_QUIT"] != nil { NSApp.terminate(nil) }
     }
