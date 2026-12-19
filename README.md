@@ -36,8 +36,8 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/devices-dark.png" alt="Devices tab in dark mode: three emulators, two stopped with a Quick Boot snapshot and one running"></td>
-    <td width="50%"><img src="docs/images/device-menu-light.png" alt="Device menu in light mode: Cold boot, Delete snapshot, Always cold boot, Wipe data, Delete and Show in Finder"></td>
+    <td width="50%"><img src="docs/images/devices-dark.png" alt="Devices tab in dark mode: four emulators, one running and three stopped, two of them with a Quick Boot snapshot"></td>
+    <td width="50%"><img src="docs/images/device-menu-light.png" alt="Device menu in light mode: Cold boot, Delete snapshot, Always cold boot, Wipe data, Delete, Show in Finder"></td>
   </tr>
   <tr>
     <td align="center">Devices</td>
@@ -61,7 +61,7 @@ press **Remove selected packages…**, and the app lists what it will remove and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/disk-dark.png">
-  <img src="docs/images/disk-light.png" alt="Disk tab after Check projects: an NDK, a build-tools version and a platform marked not found in projects and selected, the old SDK Tools marked obsolete, and the Remove selected packages button enabled">
+  <img src="docs/images/disk-light.png" alt="Disk tab after Check projects: SDK packages and an NDK marked not found in projects, with the Remove selected packages button below the list">
 </picture>
 
 The scan reads only the folder you choose, runs when you press the button and stays on your Mac. A mark is a hint:
