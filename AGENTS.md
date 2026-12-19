@@ -45,7 +45,7 @@ Build and test: `swift build`, `swift test --skip JourneyTests`.
   into the SDK folder. Use a scratch SDK and a scratch `HOME`.
   A scratch `HOME` does not redirect `UserDefaults`: set `AM_DEFAULTS_SUITE=<name>` for any app run, or its operations count
   toward the real star request and the `star-no` step answers it. Afterwards run `defaults delete <name>`: the suite's file
-  lands in the real preferences folder. The `star` and `star-no` AM_SHOTS steps show and answer the star card.
+  lands in the real preferences folder. The `star`, `star-no` and `star-yes` AM_SHOTS steps show the star card and answer it without or with opening the repository; `star-link` presses the rail link.
 - The CLI ignores `ANDROID_AVD_HOME` and always uses `$HOME/.android/avd`, so a scratch `HOME` redirects it.
 - `avdmanager` is a JVM tool and ignores `$HOME`: set `ANDROID_AVD_HOME` too, or it writes into the real AVD folder.
 - `AM_ANDROID_BINARY=<path>` replaces the CLI lookup (to show the missing-CLI banner without touching the install).

@@ -59,6 +59,8 @@ enum SnapshotDriver {
                 }
             case "star": m.starCardVisible = true
             case "star-no": m.answerStarRequest(openRepository: false)
+            case "star-yes": m.answerStarRequest(openRepository: true)
+            case "star-link": m.openStarPage()
             case "status": m.statusMessage = arg ?? "Status message"
             case "state": break
             case "wait-done":
