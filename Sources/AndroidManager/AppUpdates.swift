@@ -64,6 +64,8 @@ extension AppModel {
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "n=0; while kill -0 \"$0\" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; exec /usr/bin/open \"$1\"",
                        String(ProcessInfo.processInfo.processIdentifier), bundle.path]
+        // `open` hands this environment to the new app; the screenshot hooks must not make it replay the caller's script.
+        p.environment = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("AM_SNAPSHOT") && $0.key != "AM_SHOTS" }
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
@@ -96,6 +98,7 @@ struct UpdateDialog: View {
                     if isTap {
                         Button("Update and restart") { m.updateAndRestart() }
                             .keyboardShortcut(.defaultAction).buttonStyle(M3ButtonStyle(kind: .filled)).focusEffectDisabled()
+                            .disabled(m.busy)
                     } else {
                         Button("Download") { m.openReleasePage(); m.updateDialog = false }
                             .keyboardShortcut(.defaultAction).buttonStyle(M3ButtonStyle(kind: .filled)).focusEffectDisabled()

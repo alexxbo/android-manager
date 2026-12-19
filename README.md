@@ -103,7 +103,8 @@ Each release has a `.sha256` file to check the download: `shasum -a 256 -c SDK-M
 ### Updates
 
 The version is at the bottom of the navigation rail. Once a day the app asks GitHub for the list of releases (one
-request to `api.github.com`, no sign-in, nothing about you or your machine is sent); when a newer version exists, an
+request to `api.github.com`, no sign-in; the request carries the app version, and GitHub sees your IP address, as for any
+web request); when a newer version exists, an
 **Update** item appears above the version. A pre-release install is offered pre-releases, a stable install only
 stable releases.
 
