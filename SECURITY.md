@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release receives fixes. The project is in alpha: expect changes between releases.
+Only the latest release receives fixes.
 
 ## Reporting a vulnerability
 
