@@ -16,7 +16,7 @@ without an IDE. It drives Google's Android CLI (`android`, Homebrew) with
   holding `home/` and `sdk/`; they refuse any path containing `Library/Android`.
 - `reference/rea-captures` — CLI 1.1 captures kept as a regression reference.
 - `docs/images` — the README's icon and screenshots. They are taken with the app's `AM_SNAPSHOT_DIR` hook (`AM_SHOTS`
-  picks the steps, `AM_APPEARANCE` the theme) under a scratch `HOME` reached through a neutral path such as a
+  picks the steps, `AM_APPEARANCE` the theme, `AM_DEFAULTS_SUITE` a scratch defaults domain) under a scratch `HOME` reached through a neutral path such as a
   `/Users/Shared/demo` link, because the app shows the SDK and AVD paths. They are saved as 256-colour PNGs with
   rounded corners to keep the repository small.
 - `scripts/build-app.sh` — builds `SDK Manager for Android.app`: universal, whole bundle ad-hoc signed; `VERSION` and `BUILD` inputs
@@ -43,6 +43,9 @@ Build and test: `swift build`, `swift test --skip JourneyTests`.
 
 - Never run `android sdk list`, `install` or `update` against a real SDK in tests: they write `.sdk/` and licenses
   into the SDK folder. Use a scratch SDK and a scratch `HOME`.
+  A scratch `HOME` does not redirect `UserDefaults`: set `AM_DEFAULTS_SUITE=<name>` for any app run, or its operations count
+  toward the real star request and the `star-no` step answers it. Afterwards run `defaults delete <name>`: the suite's file
+  lands in the real preferences folder. The `star`, `star-no` and `star-yes` AM_SHOTS steps show the star card and answer it without or with opening the repository; `star-link` presses the rail link.
 - The CLI ignores `ANDROID_AVD_HOME` and always uses `$HOME/.android/avd`, so a scratch `HOME` redirects it.
 - `avdmanager` is a JVM tool and ignores `$HOME`: set `ANDROID_AVD_HOME` too, or it writes into the real AVD folder.
 - `AM_ANDROID_BINARY=<path>` replaces the CLI lookup (to show the missing-CLI banner without touching the install).
