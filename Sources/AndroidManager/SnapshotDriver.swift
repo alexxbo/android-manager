@@ -59,6 +59,7 @@ enum SnapshotDriver {
                 }
             case "star": m.starCardVisible = true
             case "star-no": m.answerStarRequest(openRepository: false)
+            case "status": m.statusMessage = arg ?? "Status message"
             case "state": break
             case "wait-done":
                 while true { if case .finished = m.phase { break }; try? await Task.sleep(nanoseconds: 500_000_000) }
