@@ -55,7 +55,7 @@ final class AppModel: ObservableObject {
     @Published var tab: MainTab = .platforms
     @Published var starCardVisible = false
     let menu = M3MenuState()
-    /// AM_DEFAULTS_SUITE points screenshots and tests at a scratch defaults domain, never the real one.
+    /// AM_DEFAULTS_SUITE points a screenshot run at a scratch defaults domain: a scratch HOME does not redirect UserDefaults.
     private let defaults = ProcessInfo.processInfo.environment["AM_DEFAULTS_SUITE"].flatMap { UserDefaults(suiteName: $0) } ?? .standard
     private static let successesKey = "starRequest.successes", answeredKey = "starRequest.answered"
     private var task: Task<Void, Never>?

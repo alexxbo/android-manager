@@ -44,16 +44,18 @@ struct ContentView: View {
                 .disabled(modal)
                 .accessibilityHidden(modal)
 
+                // Drawn before the menu overlay so an open menu is never hidden behind the card.
+                if m.operation == nil && m.starCardVisible {
+                    StarRequestCard()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(24)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
                 if let p = menu.presented {
                     M3MenuOverlay(state: menu, presented: p, rootSize: geo.size)
                 }
                 if let op = m.operation {
                     OperationDialog(op: op)
-                } else if m.starCardVisible {
-                    StarRequestCard()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .padding(24)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
             .animation(.easeOut(duration: 0.2), value: m.operation?.id)
