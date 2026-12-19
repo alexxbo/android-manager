@@ -4,21 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-19
 
 ### Added
 
 - A one-time request to star the project on GitHub, shown in the corner after the third successful operation, and a Star on GitHub link at the bottom of the navigation rail.
+- The app version at the bottom of the navigation rail. Once a day the app checks the GitHub releases and shows an
+  **Update** item when a newer version exists. With a Homebrew install, **Update and restart** upgrades the cask,
+  clears the quarantine mark and reopens the app; with a DMG install, **Download** opens the release page.
 
 ### Changed
 
 - The navigation rail lists Platforms, Devices, Tools, Disk and Sites, so Devices sits second and Sites last.
-
-### Added
-
-- The app version at the bottom of the navigation rail. Once a day the app checks the GitHub releases and shows an
-  **Update** item when a newer version exists. With a Homebrew install, **Update and restart** upgrades the cask,
-  clears the quarantine mark and reopens the app; with a DMG install, **Download** opens the release page.
 
 ## [1.0.0-alpha.2] - 2026-12-18
 
