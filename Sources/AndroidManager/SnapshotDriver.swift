@@ -57,6 +57,8 @@ enum SnapshotDriver {
                         windowNumber: w.windowNumber, context: nil, characters: k.characters, charactersIgnoringModifiers: k.characters, isARepeat: false, keyCode: k.code)!)
                     try? await Task.sleep(nanoseconds: 700_000_000)
                 }
+            case "star": m.showStarCardIfDue()
+            case "star-no": m.answerStarRequest(openRepository: false)
             case "state": break
             case "wait-done":
                 while true { if case .finished = m.phase { break }; try? await Task.sleep(nanoseconds: 500_000_000) }

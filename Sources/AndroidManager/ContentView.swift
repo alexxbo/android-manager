@@ -49,9 +49,15 @@ struct ContentView: View {
                 }
                 if let op = m.operation {
                     OperationDialog(op: op)
+                } else if m.starCardVisible {
+                    StarRequestCard()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .padding(24)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
             .animation(.easeOut(duration: 0.2), value: m.operation?.id)
+            .animation(.easeOut(duration: 0.2), value: m.starCardVisible)
             .animation(.easeOut(duration: 0.15), value: menu.presented?.items.count)
         }
         .coordinateSpace(name: "m3root")
@@ -169,6 +175,18 @@ struct NavigationRail: View {
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
             Spacer()
+            Button { m.openStarPage() } label: {
+                VStack(spacing: 4) {
+                    StarShape().stroke(M3.onSurfaceVariant, style: StrokeStyle(lineWidth: 2, lineJoin: .round)).frame(width: 22, height: 22).frame(width: 56, height: 32)
+                    Text("Star on\nGitHub").font(M3Type.labelMedium).foregroundStyle(M3.onSurfaceVariant)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(width: 80).contentShape(Rectangle())
+            }
+            .buttonStyle(RailItemStyle()).focusEffectDisabled()
+            .accessibilityLabel("Star on GitHub")
+            .help("Open the project on GitHub")
+            .padding(.bottom, 16)
         }
         .frame(width: 88)
     }
@@ -184,5 +202,34 @@ struct NavigationRail: View {
                     .overlay(RoundedRectangle(cornerRadius: M3Radius.m).stroke(focused ? M3.secondary : .clear, lineWidth: 3))
             }
         }
+    }
+}
+
+/// The one-time star request: a card over the content in the bottom-right corner, with no scrim so the app stays usable.
+struct StarRequestCard: View {
+    @EnvironmentObject var m: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                StarShape().fill(M3.primary).frame(width: 22, height: 22).frame(width: 24, height: 40)
+                Text("Star SDK Manager on GitHub").font(M3Type.titleMedium).foregroundStyle(M3.onSurface)
+                    .fixedSize(horizontal: false, vertical: true).frame(minHeight: 40, alignment: .leading)
+                Spacer(minLength: 0)
+                M3IconButton(symbol: .close, label: "Close") { m.answerStarRequest(openRepository: false) }
+            }
+            Text("A star helps other Android developers find this app.").font(M3Type.bodyMedium).foregroundStyle(M3.onSurfaceVariant)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                M3Button(title: "No thanks", kind: .text, compact: true) { m.answerStarRequest(openRepository: false) }
+                M3Button(title: "Star on GitHub", kind: .filled, compact: true) { m.answerStarRequest(openRepository: true) }
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+        .m3Surface(M3.surfaceContainerHigh, radius: M3Radius.l)
+        .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Star SDK Manager on GitHub")
     }
 }

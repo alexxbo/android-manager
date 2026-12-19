@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A one-time request to star the project on GitHub, shown in the corner after the third successful operation, and a Star on GitHub link at the bottom of the navigation rail.
+
 ### Changed
 
 - The navigation rail lists Platforms, Devices, Tools, Disk and Sites, so Devices sits second and Sites last.

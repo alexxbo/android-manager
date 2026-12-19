@@ -53,7 +53,11 @@ final class AppModel: ObservableObject {
     @Published var optionOn = false
     @Published var engineVersion = ""
     @Published var tab: MainTab = .platforms
+    @Published var starCardVisible = false
     let menu = M3MenuState()
+    /// AM_DEFAULTS_SUITE points screenshots and tests at a scratch defaults domain, never the real one.
+    private let defaults = ProcessInfo.processInfo.environment["AM_DEFAULTS_SUITE"].flatMap { UserDefaults(suiteName: $0) } ?? .standard
+    private static let successesKey = "starRequest.successes", answeredKey = "starRequest.answered"
     private var task: Task<Void, Never>?
 
     var catalog: [CatalogEntry] { Catalog.build(available: available, installed: installed) }
@@ -224,6 +228,7 @@ final class AppModel: ObservableObject {
                 flush.cancel()
                 log = box.lines
                 phase = .finished(msg, true)
+                defaults.set(defaults.integer(forKey: Self.successesKey) + 1, forKey: Self.successesKey)
             } catch {
                 flush.cancel()
                 log = box.lines
@@ -234,8 +239,24 @@ final class AppModel: ObservableObject {
 
     func cancelRun() { task?.cancel() }
 
+    private var starDue: Bool {
+        StarRequest.shouldShow(successes: defaults.integer(forKey: Self.successesKey), answered: defaults.bool(forKey: Self.answeredKey))
+    }
+
+    /// Shown at launch too, so a request left unanswered at quit comes back.
+    func showStarCardIfDue() { if starDue { starCardVisible = true } }
+
+    func answerStarRequest(openRepository: Bool) {
+        defaults.set(true, forKey: Self.answeredKey)
+        starCardVisible = false
+        if openRepository { openStarPage() }
+    }
+
+    func openStarPage() { NSWorkspace.shared.open(StarRequest.repositoryURL) }
+
     func closeOperation() {
         operation = nil
+        showStarCardIfDue()
         pending = [:]
         pendingUpdates = []
         Task { await reload() }

@@ -81,3 +81,20 @@ enum M3Badge {
         }
     }
 }
+
+/// A five-point star, drawn because the bundled Material Symbols subset has no star glyph.
+struct StarShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY + rect.height * 0.03)
+        let outer = min(rect.width, rect.height) / 2, inner = outer * 0.45
+        var p = Path()
+        for i in 0..<10 {
+            let r = i.isMultiple(of: 2) ? outer : inner
+            let a = -Double.pi / 2 + Double(i) * Double.pi / 5
+            let pt = CGPoint(x: c.x + CGFloat(cos(a)) * r, y: c.y + CGFloat(sin(a)) * r)
+            i == 0 ? p.move(to: pt) : p.addLine(to: pt)
+        }
+        p.closeSubpath()
+        return p
+    }
+}
