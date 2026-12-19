@@ -48,7 +48,9 @@ struct ContentView: View {
                 if m.operation == nil && m.starCardVisible {
                     StarRequestCard()
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .padding(24)
+                        // Every tab keeps its main action (Apply, Remove, Refresh) in the bottom-right footer row,
+                        // 12 pt window margin + 20 pt pane padding + 56 pt button; the card rides above it.
+                        .padding(.trailing, 24).padding(.bottom, 100)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
                 if let p = menu.presented {
