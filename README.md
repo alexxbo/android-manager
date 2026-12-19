@@ -36,14 +36,18 @@
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/devices-dark.png" alt="Devices tab in dark mode: three emulators, two stopped with a Quick Boot snapshot and one running"></td>
-    <td width="33%"><img src="docs/images/device-menu-light.png" alt="Device menu in light mode: Cold boot, Delete snapshot, Always cold boot, Wipe data, Delete and Show in Finder"></td>
-    <td width="33%"><img src="docs/images/confirm-changes-dark.png" alt="Confirm SDK changes dialog in dark mode: one package to remove and one to install, with Cancel and Apply"></td>
+    <td width="50%"><img src="docs/images/devices-dark.png" alt="Devices tab in dark mode: three emulators, two stopped with a Quick Boot snapshot and one running"></td>
+    <td width="50%"><img src="docs/images/device-menu-light.png" alt="Device menu in light mode: Cold boot, Delete snapshot, Always cold boot, Wipe data, Delete and Show in Finder"></td>
   </tr>
   <tr>
     <td align="center">Devices</td>
     <td align="center">Device actions</td>
-    <td align="center">Confirm before any change</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img width="50%" src="docs/images/confirm-changes-dark.png" alt="Confirm SDK changes dialog in dark mode: one package to remove and one to install, with Cancel and Apply"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Confirm before any change</td>
   </tr>
 </table>
 
